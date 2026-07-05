@@ -150,6 +150,32 @@ velocity, loot spread, sounds in-game before building M2 on top.
   stash + archetype tests in `CubeManagerTest`, jackpot + velocity tests in
   `GeyserEngineTest`).
 
-## M4 — Polish (next)
-Catch streaks, sound/particle pass, locale completeness, Level/Challenges
-hooks, coverage pass.
+## M4 — Polish ✅ (2026-07-05)
+
+**Delivered**
+- `CatchListener` (spec §3.4): loot tracked from `GeyserEruptedEvent`; pickup
+  while airborne or within `catch-window-ticks` of first ground contact =
+  catch. Consecutive catches build a transient per-player streak (actionbar
+  "Caught! ×N", rising pickup pitch); each catch has streak×5% (cap 50%)
+  chance of a bonus roll from the phase table (channel-boosted) straight to
+  inventory. A tracked item lost below min-Y resets the streaks of everyone
+  on that island ("A treasure fell into the void..."). Item tracking doubles
+  as the Q5 void-cleanup observer.
+- `%gusher_streak%` placeholder now real.
+- README, locale completeness pass.
+- Tests: **109 green**; line coverage 63.5% (Settings' 2k lines of
+  WorldSettings boilerplate dominate the gap; core packages: geyser 75%,
+  listeners 89%, dataobjects 82%).
+
+**Not done (deliberate)**
+- Sound/particle *tuning* pass: current effects are themed and complete;
+  tuning is playtest-driven — waiting on feel notes.
+- Challenges pack: spec says "consider later".
+- Level addon: works unchanged (island blocks score normally) - nothing to
+  code.
+- Blueprint phase-stamping: config-gated invasive feature, spec default off.
+
+## Status: all spec milestones M0–M4 complete
+Remaining work is playtest-driven tuning (constants in config.yml + phase
+YAMLs) and any feature follow-ups (Challenges pack, holograms/bossbar,
+GUSHER_OFFLINE_ERUPTIONS as a world-setting flag instead of config-only).

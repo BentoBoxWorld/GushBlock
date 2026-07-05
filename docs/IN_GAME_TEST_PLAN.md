@@ -250,3 +250,26 @@ Tip: `/gushadmin forceerupt <you>` triggers eruptions instantly — no waiting.
 1. `/kill` the (non-explosive) cube as op.
 - ✅ Normal 60s respawn still applies (not 24h).
 
+---
+
+## M4 — Catch streaks
+
+### T4.1 Catching
+1. During an eruption, catch launched items mid-air (stand in the arc) or
+   within ~2s of them landing.
+- ✅ Actionbar "Caught! ×N streak" with a rising ding per catch.
+- ✅ Items lying on the ground for >5s give no catch when picked up.
+
+### T4.2 Streak bonus
+1. Build a streak of 5+ across eruptions (forceerupt helps).
+- ✅ Occasionally "Streak bonus! The geyser spits out a little extra for you"
+  and an extra item appears in your inventory (more often at higher streaks).
+
+### T4.3 Void miss resets
+1. With a streak going, deliberately let an eruption item fly into the void.
+- ✅ Within a couple of seconds: "A treasure fell into the void... streak
+  lost." and `%gusher_streak%` back to 0.
+
+### T4.4 Streaks are per-player and transient
+1. Two players catching: each has their own streak. Relog: streak gone.
+

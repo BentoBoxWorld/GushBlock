@@ -25,6 +25,7 @@ import world.bentobox.gusher.dataobjects.IslandDataManager;
 import world.bentobox.gusher.generators.VoidChunkGenerator;
 import world.bentobox.gusher.geyser.GeyserEngine;
 import world.bentobox.gusher.geyser.PhasesManager;
+import world.bentobox.gusher.listeners.CatchListener;
 import world.bentobox.gusher.util.Debug;
 
 /**
@@ -59,6 +60,8 @@ public class Gusher extends GameModeAddon {
     private GusherPlaceholders placeholders;
     /** The sticky stash GUI */
     private StashGui stashGui;
+    /** Catch streak tracker */
+    private CatchListener catchListener;
 
     /**
      * Who may feed and shear the island cube (spec §4.1).
@@ -130,12 +133,18 @@ public class Gusher extends GameModeAddon {
         geyserEngine = new GeyserEngine(this);
         registerListener(geyserEngine);
         geyserEngine.start();
+        catchListener = new CatchListener(this);
+        registerListener(catchListener);
+        catchListener.start();
         // Register placeholders
         placeholders = new GusherPlaceholders(this, getPlugin().getPlaceholdersManager());
     }
 
     @Override
     public void onDisable() {
+        if (catchListener != null) {
+            catchListener.stop();
+        }
         if (geyserEngine != null) {
             geyserEngine.stop();
         }
@@ -317,6 +326,13 @@ public class Gusher extends GameModeAddon {
      */
     public StashGui getStashGui() {
         return stashGui;
+    }
+
+    /**
+     * @return the catch streak tracker
+     */
+    public CatchListener getCatchListener() {
+        return catchListener;
     }
 
     /**

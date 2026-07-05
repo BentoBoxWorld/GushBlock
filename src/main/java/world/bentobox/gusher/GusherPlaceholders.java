@@ -28,8 +28,7 @@ public class GusherPlaceholders {
         placeholdersManager.registerPlaceholder(addon, "eruption_count", this::getEruptionCount);
         placeholdersManager.registerPlaceholder(addon, "cube_archetype", this::getCubeArchetype);
         placeholdersManager.registerPlaceholder(addon, "bias_summary", this::getBiasSummary);
-        // Streaks are M4; return 0 until then
-        placeholdersManager.registerPlaceholder(addon, "streak", user -> "0");
+        placeholdersManager.registerPlaceholder(addon, "streak", this::getStreak);
     }
 
     @Nullable
@@ -71,6 +70,13 @@ public class GusherPlaceholders {
             return "";
         }
         return addon.getIslandData(island).getCubeArchetype();
+    }
+
+    String getStreak(@Nullable User user) {
+        if (user == null || !user.isPlayer() || addon.getCatchListener() == null) {
+            return "0";
+        }
+        return String.valueOf(addon.getCatchListener().getStreak(user.getUniqueId()));
     }
 
     String getBiasSummary(@Nullable User user) {
