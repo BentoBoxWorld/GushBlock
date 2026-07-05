@@ -8,4 +8,5 @@ gusher:
     died: "&c Your cube has died! It will respawn in [number] seconds."
   geyser:
     telegraph: "&e The geyser rumbles..."
+    telegraph-countdown: "&e The geyser rumbles... &c[number]s"
     erupted: "&b The geyser erupts!"

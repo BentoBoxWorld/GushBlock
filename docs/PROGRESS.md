@@ -37,6 +37,48 @@
 - Q3 verification (does DORMANT truly suppress vanilla eruptions) — in-game
 - Blueprint aesthetics pass after first playtest
 
-## M1 — Geyser core (next)
-State machine, telegraph, eruption impulse + loot from hardcoded table.
-Playtest gate before M2.
+## M1 — Geyser core ✅ (2026-07-04)
+
+**Delivered**
+- `GeyserEngine`: single global 1s task; per-island `IDLE → TELEGRAPH →
+  ERUPTING → COOLDOWN` machine (`GeyserState`/`GeyserStatus`, transient).
+  Islands tick only with players present (`offline-eruptions` config to
+  override). State dropped and data deleted on island deletion.
+- Telegraph: bubble-pop pitch ramp, campfire smoke + bubble particles,
+  localized actionbar countdown.
+- Eruption: cancellable `GeyserEruptEvent` → vanilla block state `ERUPTING`
+  (visual sync, Q3) → entity impulse in column (preserves horizontal motion) →
+  `BLOCK_POTENT_SULFUR_GEYSER_ERUPTION` + `GEYSER_POOF`/`SPLASH` → 4–8 loot
+  items from a hardcoded weighted table, PDC-tagged, velocity-randomized →
+  eruption count++ (persisted) → `GeyserEruptedEvent` with loot list.
+- ERUPTING plume: `GEYSER_PLUME`/`CLOUD` + active-eruption sound each second;
+  block returns to `DORMANT` after.
+- Tests: 53 green, `GeyserEngineTest` covers scheduling bounds, transitions,
+  eruption effects, event firing + cancellation, impulse vector, loot count.
+
+**More MockBukkit-vs-26.2 shim work** (all consolidated now):
+- `scripts/build_patched_mockbukkit.py` builds+installs
+  `mockbukkit-v26.1.2:4.113.4-p262` into `~/.m2`: patched
+  registry-key-class-relation, keyed game_event/sound_event/item/block JSONs,
+  24 empty 26.2 tag files. Installed **with MockBukkit's original pom** so
+  transitive byte-buddy/adventure deps survive (a bare install-file pom broke
+  Mockito on Java 25). Classpath-shadow JSONs do NOT work for tags — TagsMock
+  walks its own jar filesystem; nested tag dirs (items/sulfur_cube_archetype/*)
+  silently abort ALL tag loading and are skipped (those 12 Tag fields stay
+  null; nothing reads them at boot).
+- `src/test/java/net/kyori/adventure/util/Buildable.java` — ABI stub for the
+  Adventure-4 interface removed in Adventure 5; lets MockBukkit's BookMetaMock/
+  BlockMock link.
+- Discovery for M3: **vanilla exposes feed-item → archetype mapping as item
+  tags** (`Tag.ITEMS_SULFUR_CUBE_ARCHETYPE_*`, plus `ITEMS_SULFUR_CUBE_FOOD` /
+  `ITEMS_SULFUR_CUBE_SWALLOWABLE`, block tags `SULFUR_SPIKE_REPLACEABLE_BLOCKS`,
+  `SUPPRESSES_BOUNCE`, entity tag `NOT_AFFECTED_BY_GEYSERS`, and
+  `CAUSES_PERIODIC/CONTINUOUS_GEYSER_ERUPTIONS`). Prefer these over a
+  hardcoded family map where possible (fill the empty shim tag files with real
+  values when unit-testing M3 archetype logic).
+
+**Playtest gate:** M1 is the product-feel milestone — tune interval, launch
+velocity, loot spread, sounds in-game before building M2 on top.
+
+## M2 — Phases & tables (next)
+YAML phase loading, thresholds, hazards, sacrifices, placeholders.

@@ -30,12 +30,17 @@ Sound is an interface now, SulfurCube has no archetype getter, etc.),
 
 ## Testing quirks (important)
 
-MockBukkit has **no 26.2 release**; three classpath shims make tests work.
-See "Build environment discoveries" in `docs/PROGRESS.md`. If a test dies in
-`MockBukkit.mock()` with `NoSuchElementException: No value for minecraft:...`,
-patch the corresponding registry JSON with
-`scripts/patch_mockbukkit_registry.py <registry> <ApiClassPath>`.
-Tests extend `world.bentobox.gusher.CommonTestSetup` (adapted from AOneBlock).
+MockBukkit has **no 26.2 release**; tests run against a locally patched jar
+`mockbukkit-v26.1.2:4.113.4-p262` built by `scripts/build_patched_mockbukkit.py`
+(rerun it if the version disappears from `~/.m2`). If a test dies with
+`No value for minecraft:...` or a `MaterialTags` NPE, extend that script (see
+its docstring). Two class-level shims live in test sources:
+`org/mockbukkit/mockbukkit/adventure/PlainTextComponentProviderImpl` and
+`net/kyori/adventure/util/Buildable` (Adventure 4→5 breakage). Never leave
+stale files in `target/test-classes` when renaming resources — TagsMock
+resolves `tags/` by classpath directory and a stale dir silently nulls every
+`org.bukkit.Tag` field. Tests extend `world.bentobox.gusher.CommonTestSetup`
+(adapted from AOneBlock). M1/M2 details in `docs/PROGRESS.md`.
 
 ## Reference
 

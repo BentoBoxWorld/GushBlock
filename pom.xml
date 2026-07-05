@@ -37,7 +37,7 @@
         <!-- Non-minecraft related dependencies -->
         <junit.version>5.10.2</junit.version>
         <mockito.version>5.11.0</mockito.version>
-        <mock-bukkit.version>4.113.4</mock-bukkit.version>
+        <mock-bukkit.version>4.113.4-p262</mock-bukkit.version>
         <!-- Minecraft / BentoBox stack (verified against /Users/ben/Minecraft/26.2) -->
         <paper.version>26.2.build.40-alpha</paper.version>
         <bentobox.version>3.18.1</bentobox.version>

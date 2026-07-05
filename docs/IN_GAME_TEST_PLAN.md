@@ -66,6 +66,63 @@ share `logs/latest.log` after each session.
 
 ---
 
-## M1 — Geyser core (after next milestone)
-_To be added: telegraph timing feel, launch velocity, loot spread/catches,
-loop timing (90–240s), sound/particle pass._
+## M1 — Geyser core
+
+For faster iteration, temporarily set in `plugins/BentoBox/addons/Gusher/config.yml`:
+`geyser.interval-min: 20`, `geyser.interval-max: 40`, then `/gushadmin reload`
+(or restart). **Restore 90/240 afterwards to judge the real pacing.**
+
+### T1.1 Eruption cycle happens
+1. Stand on your island and wait (with debug on).
+- ✅ Within interval-max seconds: ~10s of rumble (rising bubble-pop pitch,
+  smoke over the pool) with an actionbar countdown ("The geyser rumbles… Ns"),
+  then a bang: eruption sound, water plume/splash particles, items flying up.
+- ✅ Debug log shows `IDLE -> TELEGRAPH`, `ERUPTED: n loot items, eruption #N`,
+  `Geyser block at ... -> ERUPTING`, then `-> DORMANT`, `-> IDLE, next
+  eruption in ~Ns`.
+- ✅ Repeats forever with varying intervals between min and max.
+
+### T1.2 Launch impulse
+1. Stand ON TOP of the geyser column (on the vent rim, in the water) when the
+   countdown hits 0.
+- ✅ You get launched upward (~1.6 velocity — several blocks). Feel: fun, not
+  lethal. Note fall damage on landing — tell me if it needs a soft-landing.
+2. Drop a boat or lead a mob into the column: it launches too.
+3. The cube near the column: if inside, it launches (comedy is intentional).
+
+### T1.3 Loot behavior (feel — the product)
+1. Watch several eruptions from the platform edge.
+- ✅ 4–8 items per eruption, launched up with spread; most land on the
+  platform, some fly past into the void.
+- ✅ Items are: sulfur, cobblestone, iron ore, oak logs, coal, cinnabar, kelp,
+  bone meal, occasionally iron ingots, rarely a diamond.
+- ⚖ Judge: is the spread satisfying to chase? Too tight/too wide? Note values
+  to tune `geyser.loot-spread`, `loot-velocity-min/max`.
+
+### T1.4 Void cleanup (spec §9 Q5)
+1. Let loot fall into the void repeatedly (~10 eruptions).
+- ✅ No console errors; server item count doesn't grow (`/paper entity list`
+  or spark). Items below min-Y vanish.
+
+### T1.5 Vanilla sync (spec §9 Q3 — critical observation)
+1. Watch the geyser column closely across a full cycle.
+- ✅ The vanilla geyser visual (block state ERUPTING) fires at the same moment
+  as the plugin eruption, then goes quiet (DORMANT).
+- ❌ Any vanilla self-eruption between plugin eruptions → note the time,
+  share the log.
+
+### T1.6 Dormant when away
+1. Leave the island (or server) mid-IDLE; return after a while.
+- ✅ Debug log shows no ticks for your island while away (countdown paused;
+  no eruptions happened without you — check eruption count via debug lines).
+
+### T1.7 Two players / visitor activation
+1. Have a visitor (second account, or a team member) stand on your island
+   while you're elsewhere.
+- ✅ The geyser runs for the visitor too (spec: members OR visitors).
+
+### Feel notes to report back
+- Interval 90–240s: too long? OneBlock's loop is seconds; ours is minutes but
+  with sacrifice/feeding actions coming in M2/M3 to fill the gap.
+- Telegraph 10s: enough warning to get to the column for a ride / catch spot?
+- Sound volume/pitch, particle density: too much? too little?

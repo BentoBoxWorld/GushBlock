@@ -18,6 +18,7 @@ import world.bentobox.gusher.cube.CubeManager;
 import world.bentobox.gusher.dataobjects.GusherIslandData;
 import world.bentobox.gusher.dataobjects.IslandDataManager;
 import world.bentobox.gusher.generators.VoidChunkGenerator;
+import world.bentobox.gusher.geyser.GeyserEngine;
 import world.bentobox.gusher.util.Debug;
 
 /**
@@ -42,6 +43,8 @@ public class Gusher extends GameModeAddon {
     private IslandDataManager islandDataManager;
     /** The island cube manager */
     private CubeManager cubeManager;
+    /** The geyser engine */
+    private GeyserEngine geyserEngine;
     /** Debug logger */
     private Debug debug;
 
@@ -82,10 +85,16 @@ public class Gusher extends GameModeAddon {
         islandDataManager = new IslandDataManager(this);
         cubeManager = new CubeManager(this);
         registerListener(cubeManager);
+        geyserEngine = new GeyserEngine(this);
+        registerListener(geyserEngine);
+        geyserEngine.start();
     }
 
     @Override
     public void onDisable() {
+        if (geyserEngine != null) {
+            geyserEngine.stop();
+        }
         if (islandDataManager != null) {
             islandDataManager.saveAll();
         }
@@ -233,6 +242,13 @@ public class Gusher extends GameModeAddon {
      */
     public CubeManager getCubeManager() {
         return cubeManager;
+    }
+
+    /**
+     * @return the geyser engine
+     */
+    public GeyserEngine getGeyserEngine() {
+        return geyserEngine;
     }
 
     /**
