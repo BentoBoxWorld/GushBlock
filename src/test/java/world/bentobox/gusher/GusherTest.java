@@ -71,6 +71,7 @@ class GusherTest extends CommonTestSetup {
         new File("config.yml").delete();
         new File("addon.jar").delete();
         deleteAll(new File("addons"));
+        deleteAll(new File("phases"));
     }
 
     @SuppressWarnings("unchecked")
@@ -106,7 +107,7 @@ class GusherTest extends CommonTestSetup {
         // Player has island to begin with
         when(im.getIsland(any(), any(UUID.class))).thenReturn(island);
 
-        // Create the addon with a temporary jar containing config.yml
+        // Create the addon with a temporary jar containing config.yml and the phase files
         addon = new Gusher();
         File jFile = new File("addon.jar");
         try (JarOutputStream tempJarOutputStream = new JarOutputStream(new FileOutputStream(jFile))) {
@@ -114,6 +115,16 @@ class GusherTest extends CommonTestSetup {
             Path path = Paths.get("config.yml");
             Files.copy(fromPath, path);
             add(path, tempJarOutputStream);
+            // Phase files (loaded by PhasesManager on enable)
+            Path phasesDir = Paths.get("phases");
+            Files.createDirectories(phasesDir);
+            try (var stream = Files.list(Paths.get("src/main/resources/phases"))) {
+                for (Path phase : stream.toList()) {
+                    Path dest = phasesDir.resolve(phase.getFileName());
+                    Files.copy(phase, dest);
+                    add(dest, tempJarOutputStream);
+                }
+            }
         }
 
         File dataFolder = new File("addons/Gusher");

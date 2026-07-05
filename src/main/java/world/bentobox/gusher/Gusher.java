@@ -19,6 +19,7 @@ import world.bentobox.gusher.dataobjects.GusherIslandData;
 import world.bentobox.gusher.dataobjects.IslandDataManager;
 import world.bentobox.gusher.generators.VoidChunkGenerator;
 import world.bentobox.gusher.geyser.GeyserEngine;
+import world.bentobox.gusher.geyser.PhasesManager;
 import world.bentobox.gusher.util.Debug;
 
 /**
@@ -45,8 +46,12 @@ public class Gusher extends GameModeAddon {
     private CubeManager cubeManager;
     /** The geyser engine */
     private GeyserEngine geyserEngine;
+    /** The phases manager */
+    private PhasesManager phasesManager;
     /** Debug logger */
     private Debug debug;
+    /** Placeholder manager */
+    private GusherPlaceholders placeholders;
 
     @Override
     public void onLoad() {
@@ -83,11 +88,19 @@ public class Gusher extends GameModeAddon {
     public void onEnable() {
         debug = new Debug(this);
         islandDataManager = new IslandDataManager(this);
+        phasesManager = new PhasesManager(this);
+        if (!phasesManager.load()) {
+            logError("Gusher phases could not load! Addon disabled.");
+            setState(State.DISABLED);
+            return;
+        }
         cubeManager = new CubeManager(this);
         registerListener(cubeManager);
         geyserEngine = new GeyserEngine(this);
         registerListener(geyserEngine);
         geyserEngine.start();
+        // Register placeholders
+        placeholders = new GusherPlaceholders(this, getPlugin().getPlaceholdersManager());
     }
 
     @Override
@@ -107,6 +120,9 @@ public class Gusher extends GameModeAddon {
         }
         if (loadSettings()) {
             log("Reloaded Gusher settings");
+        }
+        if (phasesManager != null) {
+            phasesManager.load();
         }
     }
 
@@ -249,6 +265,20 @@ public class Gusher extends GameModeAddon {
      */
     public GeyserEngine getGeyserEngine() {
         return geyserEngine;
+    }
+
+    /**
+     * @return the phases manager
+     */
+    public PhasesManager getPhasesManager() {
+        return phasesManager;
+    }
+
+    /**
+     * @return the placeholders manager
+     */
+    public GusherPlaceholders getGusherPlaceholders() {
+        return placeholders;
     }
 
     /**

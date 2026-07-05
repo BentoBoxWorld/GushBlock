@@ -394,6 +394,40 @@ public class CubeManager implements Listener {
     }
 
     /**
+     * Immediately (re)spawn the island's cube, removing any existing one
+     * (admin command).
+     *
+     * @param island the island
+     * @return true if a cube was spawned
+     */
+    public boolean forceRespawn(Island island) {
+        SulfurCube existing = getCube(island);
+        if (existing != null) {
+            existing.remove();
+        }
+        Location geyserBase = findGeyserBase(island);
+        if (geyserBase == null) {
+            return false;
+        }
+        GusherIslandData data = addon.getIslandData(island);
+        data.setCubeRespawnAt(0);
+        return spawnCube(island, geyserBase) != null;
+    }
+
+    /**
+     * The loot channel the island's cube currently selects (spec §4.3).
+     * M3 implements feed detection and archetype mapping; until then no
+     * channel is active.
+     *
+     * @param island the island
+     * @return active channel name (mineral/forestry/husbandry/gems/nether) or null
+     */
+    @Nullable
+    public String getActiveChannel(Island island) {
+        return null; // M3
+    }
+
+    /**
      * Get the island's live cube entity if it exists.
      * @param island the island
      * @return the cube or null

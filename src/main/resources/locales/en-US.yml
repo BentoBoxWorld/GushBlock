@@ -3,6 +3,35 @@ meta:
   authors:
     - tastybento
 gusher:
+  commands:
+    status:
+      description: "show your geyser's phase, countdown, bias and cube state"
+      phase: "&b Phase: &f[name] &7 (eruption count: [number])"
+      countdown: "&b Next eruption: &f~[number]s"
+      bias: "&b Sacrifice bias: &f[description]"
+      cube: "&b Cube: &f[name] &7([description])"
+      cube-unnamed: "unnamed"
+      cube-unfed: "unfed"
+      cube-lost: "&c Cube lost! Respawns in [number]s"
+    admin:
+      reload:
+        description: "reload the phase files"
+        success: "&a Reloaded [number] phases."
+        failure: "&c Phase reload failed - check the console."
+      setcount:
+        description: "set an island's eruption count"
+        parameters: "<player> <count>"
+        success: "&a [name]'s island set to [number] eruptions (phase [phase])."
+      forceerupt:
+        description: "force an eruption on a player's island now"
+        parameters: "<player>"
+        success: "&a Erupted [name]'s geyser."
+        failure: "&c Could not erupt - no geyser found on that island."
+      respawncube:
+        description: "respawn the island's cube immediately"
+        parameters: "<player>"
+        success: "&a Respawned [name]'s cube."
+        failure: "&c Could not respawn - no geyser found on that island."
   cube:
     respawned: "&a Your cube crawls back out of the vent!"
     died: "&c Your cube has died! It will respawn in [number] seconds."
@@ -10,3 +39,5 @@ gusher:
     telegraph: "&e The geyser rumbles..."
     telegraph-countdown: "&e The geyser rumbles... &c[number]s"
     erupted: "&b The geyser erupts!"
+  phase:
+    advanced: "&6&l Phase up! &r&e Your island is now a &f[name]&e!"

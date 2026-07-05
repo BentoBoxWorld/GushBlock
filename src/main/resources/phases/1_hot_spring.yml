@@ -1,0 +1,34 @@
+# Gusher phase 2: Hot Spring
+name: "Hot Spring"
+threshold: 50
+loot-count:
+  min: 4
+  max: 8
+hazards:
+  gas:
+    chance: 0.10
+    duration-ticks: 120
+    effects:
+      - NAUSEA:200:0
+  plume-mob:
+    chance: 0.05
+    mobs:
+      - DROWNED
+  spikes:
+    chance: 0.10
+    max: 1
+loot:
+  - {item: SULFUR, weight: 22, amount: {min: 1, max: 3}}
+  - {item: COBBLESTONE, weight: 15, amount: {min: 2, max: 4}}
+  - {item: IRON_ORE, weight: 14, channel: mineral, amount: {min: 1, max: 2}}
+  - {item: OAK_LOG, weight: 12, channel: forestry, amount: {min: 1, max: 3}}
+  - {item: COPPER_ORE, weight: 10, channel: mineral, amount: {min: 1, max: 3}}
+  - {item: CINNABAR, weight: 8, amount: {min: 1, max: 2}}
+  - {item: STRING, weight: 6, channel: husbandry, amount: {min: 1, max: 2}}
+  - {item: SWEET_BERRIES, weight: 5, channel: husbandry, amount: {min: 1, max: 3}}
+  - {item: BIRCH_LOG, weight: 5, channel: forestry, amount: {min: 1, max: 2}}
+  - {item: LEATHER, weight: 4, channel: husbandry, amount: {min: 1, max: 2}}
+  - {item: GOLD_NUGGET, weight: 4, channel: mineral, amount: {min: 1, max: 4}}
+  - {item: LAPIS_LAZULI, weight: 3, channel: gems, amount: {min: 1, max: 3}}
+  - {item: AMETHYST_SHARD, weight: 2, channel: gems}
+  - {item: DIAMOND, weight: 1, channel: gems}

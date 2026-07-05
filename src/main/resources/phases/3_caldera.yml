@@ -1,0 +1,37 @@
+# Gusher phase 4: Caldera - the Nether channel opens
+name: "Caldera"
+threshold: 400
+loot-count:
+  min: 6
+  max: 10
+hazards:
+  gas:
+    chance: 0.25
+    duration-ticks: 160
+    effects:
+      - NAUSEA:200:0
+      - POISON:100:0
+  plume-mob:
+    chance: 0.15
+    mobs:
+      - MAGMA_CUBE
+      - BLAZE
+  spikes:
+    chance: 0.20
+    max: 3
+loot:
+  - {item: SULFUR, weight: 20, amount: {min: 2, max: 4}}
+  - {item: IRON_ORE, weight: 18, channel: mineral, amount: {min: 1, max: 3}}
+  - {item: DARK_OAK_LOG, weight: 12, channel: forestry, amount: {min: 1, max: 3}}
+  - {item: NETHERRACK, weight: 10, channel: nether, amount: {min: 2, max: 4}}
+  - {item: GOLD_ORE, weight: 9, channel: mineral, amount: {min: 1, max: 3}}
+  - {item: MAGMA_BLOCK, weight: 8, channel: nether, amount: {min: 1, max: 3}}
+  - {item: NETHER_WART, weight: 6, channel: nether, amount: {min: 1, max: 2}}
+  - {item: QUARTZ, weight: 6, channel: nether, amount: {min: 1, max: 3}}
+  - {item: LEATHER, weight: 5, channel: husbandry, amount: {min: 1, max: 3}}
+  - {item: BLAZE_POWDER, weight: 4, channel: nether, amount: {min: 1, max: 2}}
+  - {item: EMERALD, weight: 3, channel: gems, amount: {min: 1, max: 2}}
+  - {item: DIAMOND, weight: 3, channel: gems}
+  - {item: SOUL_SAND, weight: 3, channel: nether, amount: {min: 1, max: 2}}
+  - {item: GHAST_TEAR, weight: 1, channel: nether}
+  - {item: ANCIENT_DEBRIS, weight: 1, channel: nether}

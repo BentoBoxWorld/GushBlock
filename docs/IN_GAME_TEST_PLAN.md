@@ -137,3 +137,56 @@ For faster iteration, temporarily set in `plugins/BentoBox/addons/Gusher/config.
   with sacrifice/feeding actions coming in M2/M3 to fill the gap.
 - Telegraph 10s: enough warning to get to the column for a ride / catch spot?
 - Sound volume/pitch, particle density: too much? too little?
+
+---
+
+## M2 — Phases & tables
+
+Tip: `/gushadmin forceerupt <you>` triggers eruptions instantly — no waiting.
+`/gushadmin setcount <you> <n>` jumps your island to any phase
+(50=Hot Spring, 150=Geyser, 400=Caldera, 1000=Supervolcano).
+
+### T2.1 Phase files & reload
+1. Check `plugins/BentoBox/addons/Gusher/phases/` after first boot.
+- ✅ Five yml files exist and the boot log shows
+  `Loaded 5 phases: [Fumarole@0, Hot Spring@50, ...]`.
+2. Edit a weight in `0_fumarole.yml`, run `/gushadmin reload`.
+- ✅ "Reloaded 5 phases." and the change takes effect on the next eruption.
+
+### T2.2 Status command
+1. Run `/gush status` on your island.
+- ✅ Shows phase name, eruption count, next-eruption countdown, cube state
+  (unnamed/unfed at first). After a sacrifice (T2.4): shows bias line.
+
+### T2.3 Phase advance
+1. `/gushadmin setcount <you> 49`, then `/gushadmin forceerupt <you>`.
+- ✅ On the eruption that crosses 50: toast sound, firework burst over the
+  island, "&6Phase up! Your island is now a Hot Spring!" message.
+- ✅ `/gush status` now shows Hot Spring; loot includes copper/berries/amethyst.
+
+### T2.4 Sacrifices
+1. Throw (Q) a few iron ingots into the geyser pool water.
+- ✅ After ~3s each item vanishes with a sizzle + smoke puff.
+- ✅ `/gush status` shows `Sacrifice bias: mineral +N`.
+- ✅ Debug log: `Sacrifice on island ...: IRON_INGOT x1 -> mineral +1`.
+2. `/gushadmin forceerupt <you>` — watch the loot.
+- ✅ Noticeably more mineral-channel items this eruption (with a big bias).
+- ✅ Bias is gone afterwards (`/gush status`), log shows `Bias consumed`.
+3. Throw in dirt.
+- ✅ Consumed with a sizzle but no bias credited (burns uselessly).
+4. IMPORTANT: watch an ordinary eruption — its own launched loot must NOT be
+  eaten by the pool (items younger than 3s are protected). If you see loot
+  vanish with sizzle sounds during an eruption, report it.
+
+### T2.5 Hazards (jump to Caldera/Supervolcano to see them often)
+1. `/gushadmin setcount <you> 1000` then force-erupt ~10 times.
+- ✅ Sometimes: white gas cloud lingers over the vent (nausea/poison inside).
+- ✅ Sometimes: a Blaze/Breeze/Magma Cube rides the plume upward.
+- ✅ Sometimes: 1-3 sulfur spikes grow on the platform (mineable, spiky).
+- ✅ Debug log lines: `Hazard: gas cloud ...`, `Hazard: plume mob ...`,
+  `Hazard: grew n/m sulfur spikes ...`.
+
+### T2.6 Placeholders (if you have PlaceholderAPI or a scoreboard addon)
+- `%gusher_eruption_countdown%`, `%gusher_phase_name%`,
+  `%gusher_eruption_count%`, `%gusher_bias_summary%` resolve correctly.
+

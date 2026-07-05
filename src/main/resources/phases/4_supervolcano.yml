@@ -1,0 +1,39 @@
+# Gusher phase 5: Supervolcano - endgame
+name: "Supervolcano"
+threshold: 1000
+loot-count:
+  min: 7
+  max: 12
+hazards:
+  gas:
+    chance: 0.30
+    duration-ticks: 200
+    effects:
+      - NAUSEA:240:0
+      - POISON:140:1
+  plume-mob:
+    chance: 0.25
+    mobs:
+      - BLAZE
+      - BREEZE
+      - MAGMA_CUBE
+  spikes:
+    chance: 0.25
+    max: 3
+loot:
+  - {item: SULFUR, weight: 18, amount: {min: 2, max: 5}}
+  - {item: IRON_INGOT, weight: 12, channel: mineral, amount: {min: 1, max: 3}}
+  - {item: GOLD_INGOT, weight: 10, channel: mineral, amount: {min: 1, max: 3}}
+  - {item: OAK_LOG, weight: 10, channel: forestry, amount: {min: 2, max: 4}}
+  - {item: MAGMA_BLOCK, weight: 8, channel: nether, amount: {min: 2, max: 4}}
+  - {item: QUARTZ, weight: 8, channel: nether, amount: {min: 2, max: 4}}
+  - {item: DIAMOND, weight: 5, channel: gems, amount: {min: 1, max: 2}}
+  - {item: EMERALD, weight: 5, channel: gems, amount: {min: 1, max: 2}}
+  - {item: BLAZE_ROD, weight: 4, channel: nether, amount: {min: 1, max: 2}}
+  - {item: ENDER_PEARL, weight: 3, channel: gems}
+  - {item: AMETHYST_BLOCK, weight: 3, channel: gems}
+  - {item: GHAST_TEAR, weight: 2, channel: nether}
+  - {item: ANCIENT_DEBRIS, weight: 2, channel: nether}
+  - {item: NETHERITE_SCRAP, weight: 1, channel: nether}
+# Example command reward (uncomment to use):
+#  - {command: "broadcast %player% struck it rich at the Supervolcano!", weight: 1}

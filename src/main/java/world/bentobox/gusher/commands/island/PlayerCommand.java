@@ -2,6 +2,7 @@ package world.bentobox.gusher.commands.island;
 
 import world.bentobox.bentobox.api.commands.island.DefaultPlayerCommand;
 import world.bentobox.gusher.Gusher;
+import world.bentobox.gusher.Settings;
 
 /**
  * The /gush player command. Inherits the standard island command set;
@@ -18,6 +19,11 @@ public class PlayerCommand extends DefaultPlayerCommand {
     @Override
     public void setup() {
         super.setup();
-        // M2: status command; M3: stash command
+        Settings settings = this.<Gusher>getAddon().getSettings();
+        // Status
+        new IslandStatusCommand(this,
+                settings.getStatusCommand().split(" ")[0],
+                settings.getStatusCommand().split(" "));
+        // M3: stash command
     }
 }

@@ -42,6 +42,7 @@ import world.bentobox.gusher.dataobjects.GusherIslandData;
 import world.bentobox.gusher.dataobjects.IslandDataManager;
 import world.bentobox.gusher.events.GeyserEruptEvent;
 import world.bentobox.gusher.events.GeyserEruptedEvent;
+import world.bentobox.gusher.events.GusherPhaseEvent;
 import world.bentobox.gusher.util.Debug;
 
 /**
@@ -68,9 +69,13 @@ class GeyserEngineTest extends CommonTestSetup {
     @Mock
     private PersistentDataContainer itemPdc;
 
+    @Mock
+    private PhasesManager phasesManager;
+
     private Settings settings;
     private GusherIslandData data;
     private GeyserEngine engine;
+    private Phase phase;
 
     @Override
     @BeforeEach
@@ -101,6 +106,16 @@ class GeyserEngineTest extends CommonTestSetup {
         when(world.dropItem(any(), any())).thenReturn(lootItem);
         when(lootItem.getPersistentDataContainer()).thenReturn(itemPdc);
         when(world.getNearbyEntities(any(BoundingBox.class))).thenReturn(Collections.emptyList());
+
+        // A simple test phase: 4-8 items, no hazards
+        phase = new Phase("TestPhase", 0, 4, 8, Hazards.NONE, List.of(
+                new LootEntry(Material.SULFUR, null, 10, null, 1, 2),
+                new LootEntry(Material.COBBLESTONE, null, 5, "mineral", 1, 3),
+                new LootEntry(Material.DIAMOND, null, 1, "gems", 1, 1)));
+        when(addon.getPhasesManager()).thenReturn(phasesManager);
+        when(phasesManager.getPhase(org.mockito.ArgumentMatchers.anyLong())).thenReturn(phase);
+        when(phasesManager.getPhaseIndex(org.mockito.ArgumentMatchers.anyLong())).thenReturn(0);
+        when(phasesManager.getPhases()).thenReturn(List.of(phase));
 
         engine = new GeyserEngine(addon);
     }
@@ -230,20 +245,34 @@ class GeyserEngineTest extends CommonTestSetup {
     // ------------------------------------------------------------------
 
     @Test
-    void testRollLootAlwaysValid() {
-        for (int i = 0; i < 500; i++) {
-            ItemStack stack = engine.rollLoot();
-            assertNotNull(stack);
-            assertTrue(stack.getAmount() >= 1 && stack.getAmount() <= 4,
-                    "bad amount " + stack.getAmount() + " for " + stack.getType());
-            assertTrue(stack.getType() != Material.AIR);
-        }
+    void testSpawnLootCountInRange() {
+        List<Item> loot = engine.spawnLoot(island, location, phase, data);
+        assertTrue(loot.size() >= 4 && loot.size() <= 8, "loot count " + loot.size());
     }
 
     @Test
-    void testSpawnLootCountInRange() {
-        List<Item> loot = engine.spawnLoot(island, location);
-        assertTrue(loot.size() >= 4 && loot.size() <= 8, "loot count " + loot.size());
+    void testPhaseAdvanceFiresEventAndUpdatesIndex() {
+        when(phasesManager.getPhaseIndex(org.mockito.ArgumentMatchers.anyLong())).thenReturn(1);
+        Phase next = new Phase("NextPhase", 1, 4, 8, Hazards.NONE,
+                List.of(new LootEntry(Material.SULFUR, null, 10, null, 1, 1)));
+        when(phasesManager.getPhases()).thenReturn(List.of(phase, next));
+
+        prime(GeyserState.TELEGRAPH, 1);
+        engine.tickIsland(island);
+
+        assertEquals(1, data.getPhaseIndex());
+        ArgumentCaptor<Event> captor = ArgumentCaptor.forClass(Event.class);
+        verify(pim, atLeastOnce()).callEvent(captor.capture());
+        assertTrue(captor.getAllValues().stream().anyMatch(GusherPhaseEvent.class::isInstance),
+                "GusherPhaseEvent not fired");
+    }
+
+    @Test
+    void testBiasClearedAfterEruption() {
+        data.getPendingBias().put("mineral", 5);
+        prime(GeyserState.TELEGRAPH, 1);
+        engine.tickIsland(island);
+        assertTrue(data.getPendingBias().isEmpty(), "bias should clear after eruption");
     }
 
     // ------------------------------------------------------------------

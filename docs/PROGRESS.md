@@ -90,5 +90,35 @@ velocity, loot spread, sounds in-game before building M2 on top.
   straight up (zeroed horizontal velocity). Side benefit: cube loss audit now
   runs continuously while players are on the island, not only on island entry.
 
-## M2 — Phases & tables (next)
-YAML phase loading, thresholds, hazards, sacrifices, placeholders.
+## M2 — Phases & tables ✅ (2026-07-05)
+
+**Delivered**
+- `Phase`/`LootEntry`/`Hazards` model + `PhasesManager` — loads
+  `<data>/phases/*.yml` (bundled defaults copied on first run), sorted by
+  threshold, hot-reloadable. Weighted roll honors cube channel
+  (×`channel-weight-multiplier`) and sacrifice bias (×(1+0.5·points)).
+- Five default phases: **Fumarole (0) → Hot Spring (50) → Geyser (150) →
+  Caldera (400) → Supervolcano (1000)** with themed tables and channels
+  (mineral/forestry/husbandry/gems/nether — Nether loot arrives via the
+  Caldera+ tables per design intent). Command rewards supported
+  (`%player%` substitution, random player on island).
+- `HazardRoller`: gas cloud (AreaEffectCloud + noxious gas sound), plume mob
+  (Drowned→Magma Cube→Blaze→Breeze ladder in tables), sulfur spike growth
+  (air-over-solid scan near vent). Warding multiplier hook ready for M3.
+- `SacrificeTracker`: items in the pool ≥3s old are consumed with a sizzle;
+  material heuristics credit bias (ores→mineral, wood→forestry,
+  wool/food→husbandry, gems→gems, nether stuff→nether). Bias clears after the
+  next eruption. Fresh eruption loot protected by item age.
+- Phase advance: `GusherPhaseEvent`, toast sound + firework celebration,
+  island-wide message. Blueprint stamping deliberately skipped (spec: default
+  off, invasive).
+- `GusherPlaceholders`: eruption_countdown, phase_name, eruption_count,
+  cube_archetype, bias_summary, streak (stub until M4).
+- Commands: `/gush status` (phase, countdown, bias, cube state),
+  `/gushadmin reload | setcount | forceerupt | respawncube`.
+- Tests: 75 green (PhaseTest incl. channel/bias statistics, PhasesManagerTest,
+  SacrificeTrackerTest, engine phase-advance + bias-clear tests).
+
+## M3 — Cube systems (next)
+Feed detection, archetype→channel via vanilla item tags, sticky stash,
+warding, TNT gamble.

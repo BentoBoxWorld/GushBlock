@@ -1,0 +1,44 @@
+# Gusher phase 1: Fumarole (start)
+# Format:
+#   name: display name
+#   threshold: island eruption count at which this phase begins
+#   loot-count: items launched per eruption
+#   hazards: rolled once per eruption
+#     gas: lingering effect cloud at the vent. effects are NAME:duration-ticks:amplifier
+#     plume-mob: a mob launched riding the plume
+#     spikes: sulfur spikes grown on the platform (mine for sulfur, contact damage)
+#   loot: weighted table. channel entries get boosted while the island cube is
+#         fed the matching block family (mineral/forestry/husbandry/gems/nether)
+#         and by sacrifices thrown into the pool.
+#   Command rewards: - {command: "say %player% won!", weight: 1}
+name: "Fumarole"
+threshold: 0
+loot-count:
+  min: 4
+  max: 7
+hazards:
+  gas:
+    chance: 0.05
+    duration-ticks: 100
+    effects:
+      - NAUSEA:160:0
+  plume-mob:
+    chance: 0.0
+    mobs: []
+  spikes:
+    chance: 0.05
+    max: 1
+loot:
+  - {item: SULFUR, weight: 25, amount: {min: 1, max: 2}}
+  - {item: COBBLESTONE, weight: 20, amount: {min: 1, max: 3}}
+  - {item: OAK_LOG, weight: 14, channel: forestry, amount: {min: 1, max: 3}}
+  - {item: IRON_ORE, weight: 12, channel: mineral, amount: {min: 1, max: 2}}
+  - {item: COAL, weight: 10, channel: mineral, amount: {min: 1, max: 3}}
+  - {item: CINNABAR, weight: 8, amount: {min: 1, max: 2}}
+  - {item: KELP, weight: 5, channel: husbandry, amount: {min: 1, max: 2}}
+  - {item: BONE_MEAL, weight: 4, channel: husbandry, amount: {min: 1, max: 4}}
+  - {item: OAK_SAPLING, weight: 4, channel: forestry}
+  - {item: WHEAT_SEEDS, weight: 4, channel: husbandry, amount: {min: 1, max: 2}}
+  - {item: IRON_INGOT, weight: 3, channel: mineral}
+  - {item: LAPIS_LAZULI, weight: 2, channel: gems, amount: {min: 1, max: 2}}
+  - {item: DIAMOND, weight: 1, channel: gems}

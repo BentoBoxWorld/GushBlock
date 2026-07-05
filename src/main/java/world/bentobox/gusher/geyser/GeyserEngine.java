@@ -39,6 +39,7 @@ import world.bentobox.gusher.Gusher;
 import world.bentobox.gusher.dataobjects.GusherIslandData;
 import world.bentobox.gusher.events.GeyserEruptEvent;
 import world.bentobox.gusher.events.GeyserEruptedEvent;
+import world.bentobox.gusher.events.GusherPhaseEvent;
 import world.bentobox.gusher.util.GusherPdc;
 
 /**
@@ -53,31 +54,6 @@ public class GeyserEngine implements Listener {
     /** Seconds of quiet after an eruption before the next interval is rolled. */
     private static final int COOLDOWN_SECONDS = 3;
 
-    /**
-     * M1 hardcoded loot table. Replaced by phase YAML tables in M2.
-     * weight, material, min-max amount.
-     */
-    private record LootEntry(Material material, int weight, int min, int max) {
-    }
-
-    private static final List<LootEntry> LOOT_TABLE = List.of(
-            new LootEntry(Material.SULFUR, 25, 1, 2),
-            new LootEntry(Material.COBBLESTONE, 20, 1, 3),
-            new LootEntry(Material.IRON_ORE, 12, 1, 2),
-            new LootEntry(Material.OAK_LOG, 12, 1, 3),
-            new LootEntry(Material.COAL, 10, 1, 3),
-            new LootEntry(Material.CINNABAR, 8, 1, 2),
-            new LootEntry(Material.KELP, 5, 1, 2),
-            new LootEntry(Material.BONE_MEAL, 4, 1, 4),
-            new LootEntry(Material.IRON_INGOT, 3, 1, 1),
-            new LootEntry(Material.DIAMOND, 1, 1, 1));
-
-    private static final int TOTAL_WEIGHT = LOOT_TABLE.stream().mapToInt(LootEntry::weight).sum();
-
-    /** M1 loot count roll range; phase-dependent from M2. */
-    private static final int LOOT_COUNT_MIN = 4;
-    private static final int LOOT_COUNT_MAX = 8;
-
     private static final Random RAND = new Random();
 
     private final Gusher addon;
@@ -89,8 +65,16 @@ public class GeyserEngine implements Listener {
 
     private BukkitTask task;
 
+    /** Rolls the per-eruption hazards. */
+    private final HazardRoller hazardRoller;
+
+    /** Consumes items thrown into the pool. */
+    private final SacrificeTracker sacrificeTracker;
+
     public GeyserEngine(Gusher addon) {
         this.addon = addon;
+        this.hazardRoller = new HazardRoller(addon);
+        this.sacrificeTracker = new SacrificeTracker(addon);
     }
 
     /**
@@ -147,6 +131,8 @@ public class GeyserEngine implements Listener {
         }
         // Keep the cube on the island (and respawn it if lost)
         addon.getCubeManager().tetherCube(island, status.getGeyserBase());
+        // Consume sacrifices thrown into the pool
+        sacrificeTracker.check(island, status.getGeyserBase());
         switch (status.getState()) {
         case IDLE -> {
             if (status.countDown() <= 0) {
@@ -259,6 +245,8 @@ public class GeyserEngine implements Listener {
         }
         World world = base.getWorld();
         Location top = poolTop(base);
+        GusherIslandData data = addon.getIslandData(island);
+        Phase phase = addon.getPhasesManager().getPhase(data.getEruptionCount());
 
         // Vanilla visual eruption in sync with ours (Q3: watch debug log)
         setGeyserBlockState(base, PotentSulfur.State.ERUPTING);
@@ -271,20 +259,56 @@ public class GeyserEngine implements Listener {
         world.spawnParticle(Particle.GEYSER_POOF, top, 1, new Particle.GeyserBase(2, 1.5f));
         world.spawnParticle(Particle.SPLASH, top, 60, 0.4, 0.6, 0.4, 0.2);
 
-        // Loot
-        List<Item> loot = spawnLoot(island, top);
+        // Loot from the phase table, biased by cube channel and sacrifices
+        List<Item> loot = spawnLoot(island, top, phase, data);
+
+        // Bias was for this eruption only (spec §5)
+        if (!data.getPendingBias().isEmpty()) {
+            addon.getDebug().log(() -> "Bias consumed on island " + island.getUniqueId() + ": "
+                    + data.getPendingBias());
+            data.getPendingBias().clear();
+        }
+
+        // Hazards (spec §3.3)
+        hazardRoller.roll(island, phase.getHazards(), base);
 
         // Count the eruption and persist
-        GusherIslandData data = addon.getIslandData(island);
         long count = data.incrementEruptionCount();
+
+        // Phase advance check (spec §5)
+        int newIndex = addon.getPhasesManager().getPhaseIndex(count);
+        if (newIndex != data.getPhaseIndex()) {
+            int oldIndex = data.getPhaseIndex();
+            data.setPhaseIndex(newIndex);
+            Phase newPhase = addon.getPhasesManager().getPhases().get(newIndex);
+            celebratePhase(island, base, newPhase);
+            Bukkit.getPluginManager().callEvent(
+                    new GusherPhaseEvent(island, base, oldIndex, newIndex, newPhase.getName(), count));
+        }
         addon.getIslandDataManager().save(island);
 
         // Post-event
         Bukkit.getPluginManager().callEvent(new GeyserEruptedEvent(island, base, loot, count));
 
         status.setState(GeyserState.ERUPTING, addon.getSettings().getEruptingSeconds());
-        addon.getDebug().log(() -> "Geyser " + island.getUniqueId() + " ERUPTED: " + loot.size()
-                + " loot items, eruption #" + count);
+        String phaseName = phase.getName();
+        addon.getDebug().log(() -> "Geyser " + island.getUniqueId() + " ERUPTED (phase " + phaseName + "): "
+                + loot.size() + " loot items, eruption #" + count);
+    }
+
+    /**
+     * Island-wide phase-up celebration (spec §5): big effect, message.
+     * Blueprint stamping is deliberately not implemented (config-gated,
+     * default off, invasive - see spec).
+     */
+    private void celebratePhase(Island island, Location base, Phase newPhase) {
+        World world = base.getWorld();
+        Location top = poolTop(base);
+        world.playSound(top, Sound.UI_TOAST_CHALLENGE_COMPLETE, 2.0f, 1.0f);
+        world.spawnParticle(Particle.FIREWORK, top, 120, 3.0, 2.0, 3.0, 0.08);
+        for (Player player : island.getPlayersOnIsland()) {
+            User.getInstance(player).sendMessage("gusher.phase.advanced", "[name]", newPhase.getName());
+        }
     }
 
     /**
@@ -326,22 +350,34 @@ public class GeyserEngine implements Listener {
     /**
      * Roll and launch loot items from the column top (spec §3.3). Items are
      * PDC-tagged with {@code gusher:loot} and the island id for the M4 catch
-     * mechanic and Q5 void-cleanup verification.
+     * mechanic and Q5 void-cleanup verification. Command rewards execute for
+     * a random player on the island.
      *
      * @param island the island
      * @param top the launch location (above the pool)
+     * @param phase the island's active phase
+     * @param data the island's data (channel bias)
      * @return the spawned item entities
      */
-    List<Item> spawnLoot(Island island, Location top) {
+    List<Item> spawnLoot(Island island, Location top, Phase phase, GusherIslandData data) {
         World world = top.getWorld();
-        int count = LOOT_COUNT_MIN + RAND.nextInt(LOOT_COUNT_MAX - LOOT_COUNT_MIN + 1);
+        int count = phase.rollLootCount(RAND);
+        String activeChannel = addon.getCubeManager().getActiveChannel(island);
+        double channelMultiplier = addon.getSettings().getChannelWeightMultiplier();
         List<Item> loot = new ArrayList<>(count);
         double spread = addon.getSettings().getLootSpread();
         double vMin = addon.getSettings().getLootVelocityMin();
         double vMax = addon.getSettings().getLootVelocityMax();
         for (int i = 0; i < count; i++) {
-            ItemStack stack = rollLoot();
-            Item item = world.dropItem(top, stack);
+            LootEntry entry = phase.roll(RAND, activeChannel, channelMultiplier, data.getPendingBias());
+            if (entry == null) {
+                continue;
+            }
+            if (entry.isCommand()) {
+                executeReward(island, entry);
+                continue;
+            }
+            Item item = world.dropItem(top, entry.toItemStack(RAND));
             item.setVelocity(new Vector(
                     (RAND.nextDouble() - 0.5) * 2 * spread,
                     vMin + RAND.nextDouble() * (vMax - vMin),
@@ -355,21 +391,37 @@ public class GeyserEngine implements Listener {
     }
 
     /**
-     * Weighted roll from the M1 table.
-     *
-     * @return a loot item stack
+     * Execute a command reward for a random player on the island
+     * (AOneBlock-style, %player% substitution).
      */
-    ItemStack rollLoot() {
-        int roll = RAND.nextInt(TOTAL_WEIGHT);
-        for (LootEntry entry : LOOT_TABLE) {
-            roll -= entry.weight();
-            if (roll < 0) {
-                int amount = entry.min() + RAND.nextInt(entry.max() - entry.min() + 1);
-                return new ItemStack(entry.material(), amount);
-            }
+    private void executeReward(Island island, LootEntry entry) {
+        List<Player> players = island.getPlayersOnIsland();
+        if (players.isEmpty()) {
+            return;
         }
-        // Unreachable, but keep the compiler happy
-        return new ItemStack(Material.SULFUR);
+        Player player = players.get(RAND.nextInt(players.size()));
+        String command = entry.command().replace("%player%", player.getName());
+        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
+        addon.getDebug().log(() -> "Command reward on island " + island.getUniqueId() + ": " + command);
+    }
+
+    /**
+     * Seconds until the island's next eruption starts, for status command and
+     * placeholders. 0 while erupting.
+     *
+     * @param island the island
+     * @return seconds, or -1 if the island has never ticked
+     */
+    public int getSecondsUntilEruption(Island island) {
+        GeyserStatus status = getStatus(island);
+        if (status == null) {
+            return -1;
+        }
+        return switch (status.getState()) {
+        case IDLE -> status.getCounter() + addon.getSettings().getTelegraphSeconds();
+        case TELEGRAPH -> status.getCounter();
+        case ERUPTING, COOLDOWN -> 0;
+        };
     }
 
     // ---------------------------------------------------------------------
@@ -401,6 +453,26 @@ public class GeyserEngine implements Listener {
             addon.getDebug().log(() -> "Geyser block at " + base.toVector() + " is " + block.getType()
                     + ", not potent sulfur - visual state not set");
         }
+    }
+
+    /**
+     * Force an eruption on an island right now (admin command). Creates the
+     * status if the island has never ticked.
+     *
+     * @param island the island
+     * @return true if the eruption fired, false if no geyser was found
+     */
+    public boolean forceErupt(Island island) {
+        GeyserStatus status = statuses.computeIfAbsent(island.getUniqueId(), id -> newStatus(island));
+        if (status.getGeyserBase() == null) {
+            status.setGeyserBase(addon.getCubeManager().findGeyserBase(island));
+            if (status.getGeyserBase() == null) {
+                return false;
+            }
+        }
+        addon.getDebug().log(() -> "Force-erupting island " + island.getUniqueId());
+        erupt(island, status);
+        return true;
     }
 
     /**

@@ -19,6 +19,9 @@ public class AdminCommand extends DefaultAdminCommand {
     @Override
     public void setup() {
         super.setup();
-        // M2+: reload, setphase, forceerupt, respawncube
+        new AdminReloadCommand(this);
+        new AdminSetCountCommand(this);
+        new AdminForceEruptCommand(this);
+        new AdminRespawnCubeCommand(this);
     }
 }

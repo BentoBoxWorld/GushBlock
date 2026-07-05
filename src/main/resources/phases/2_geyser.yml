@@ -1,0 +1,34 @@
+# Gusher phase 3: Geyser
+name: "Geyser"
+threshold: 150
+loot-count:
+  min: 5
+  max: 9
+hazards:
+  gas:
+    chance: 0.20
+    duration-ticks: 140
+    effects:
+      - NAUSEA:200:0
+  plume-mob:
+    chance: 0.10
+    mobs:
+      - MAGMA_CUBE
+      - DROWNED
+  spikes:
+    chance: 0.15
+    max: 2
+loot:
+  - {item: IRON_ORE, weight: 30, channel: mineral, amount: {min: 1, max: 3}}
+  - {item: OAK_LOG, weight: 30, channel: forestry, amount: {min: 1, max: 3}}
+  - {item: SULFUR, weight: 25, amount: {min: 1, max: 3}}
+  - {item: CINNABAR_BRICKS, weight: 10, amount: {min: 1, max: 2}}
+  - {item: GOLD_ORE, weight: 8, channel: mineral, amount: {min: 1, max: 2}}
+  - {item: REDSTONE, weight: 7, channel: mineral, amount: {min: 1, max: 4}}
+  - {item: SPRUCE_LOG, weight: 6, channel: forestry, amount: {min: 1, max: 3}}
+  - {item: EGG, weight: 5, channel: husbandry}
+  - {item: MUTTON, weight: 5, channel: husbandry, amount: {min: 1, max: 2}}
+  - {item: LAPIS_LAZULI, weight: 4, channel: gems, amount: {min: 2, max: 4}}
+  - {item: AMETHYST_SHARD, weight: 3, channel: gems, amount: {min: 1, max: 2}}
+  - {item: EMERALD, weight: 2, channel: gems}
+  - {item: DIAMOND, weight: 2, channel: gems}
