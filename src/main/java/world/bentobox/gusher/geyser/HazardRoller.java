@@ -19,9 +19,8 @@ import world.bentobox.gusher.Gusher;
 
 /**
  * Rolls and executes the per-eruption hazards (spec §3.3): nausea gas cloud,
- * plume-riding mob, sulfur spike growth. Warding (high-resistance cube
- * halving hazard chances) hooks in via {@link #getHazardMultiplier(Island)}
- * in M3; for now it returns 1.
+ * plume-riding mob, sulfur spike growth. A high-resistance (warding) cube
+ * halves all hazard chances via {@link #getHazardMultiplier(Island)}.
  *
  * @author tastybento
  */
@@ -66,13 +65,17 @@ public class HazardRoller {
     }
 
     /**
-     * Hazard chance multiplier for the island. M3: 0.5 while a
-     * high-resistance (warding) cube is active.
+     * Hazard chance multiplier for the island: 0.5 while a high-resistance
+     * (warding) cube is active (spec §4.3).
      *
      * @param island the island
      * @return multiplier applied to all hazard chances
      */
     double getHazardMultiplier(Island island) {
+        if (addon.getCubeManager().getArchetype(island) == world.bentobox.gusher.cube.CubeArchetype.HIGH_RESISTANCE) {
+            addon.getDebug().log(() -> "Warding active on island " + island.getUniqueId() + " - hazards halved");
+            return 0.5;
+        }
         return 1.0;
     }
 

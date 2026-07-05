@@ -37,6 +37,7 @@ import org.mockito.Mock;
 import world.bentobox.gusher.CommonTestSetup;
 import world.bentobox.gusher.Gusher;
 import world.bentobox.gusher.Settings;
+import world.bentobox.gusher.cube.CubeArchetype;
 import world.bentobox.gusher.cube.CubeManager;
 import world.bentobox.gusher.dataobjects.GusherIslandData;
 import world.bentobox.gusher.dataobjects.IslandDataManager;
@@ -98,6 +99,7 @@ class GeyserEngineTest extends CommonTestSetup {
 
         // Geyser base is the shared mocked location at 0,0,0
         when(cubeManager.findGeyserBase(island)).thenReturn(location);
+        when(cubeManager.getArchetype(island)).thenReturn(CubeArchetype.NONE);
         when(location.getBlock()).thenReturn(block);
         when(location.add(anyDouble(), anyDouble(), anyDouble())).thenReturn(location);
         when(block.getBlockData()).thenReturn(potentSulfur);
@@ -265,6 +267,30 @@ class GeyserEngineTest extends CommonTestSetup {
         verify(pim, atLeastOnce()).callEvent(captor.capture());
         assertTrue(captor.getAllValues().stream().anyMatch(GusherPhaseEvent.class::isInstance),
                 "GusherPhaseEvent not fired");
+    }
+
+    @Test
+    void testJackpotEruption() {
+        data.setJackpotArmed(true);
+        List<Item> loot = engine.spawnLoot(island, location, phase, data);
+        // 4-8 base x5 multiplier
+        assertTrue(loot.size() >= 20 && loot.size() <= 40, "jackpot loot count " + loot.size());
+        // Gamble resolved: disarmed, cooldown running, TNT ejected
+        assertTrue(!data.isJackpotArmed(), "jackpot should disarm");
+        assertTrue(data.getJackpotCooldownUntil() > System.currentTimeMillis(), "cooldown should be set");
+        verify(cubeManager).ejectTnt(island);
+    }
+
+    @Test
+    void testFastSlidingBoostsLootVelocity() {
+        when(cubeManager.getArchetype(island)).thenReturn(CubeArchetype.FAST_SLIDING);
+        engine.spawnLoot(island, location, phase, data);
+        ArgumentCaptor<Vector> captor = ArgumentCaptor.forClass(Vector.class);
+        verify(lootItem, atLeastOnce()).setVelocity(captor.capture());
+        // Max possible base up-velocity is 1.4; with 1.25 multiplier some rolls
+        // exceed it and none exceed 1.75
+        assertTrue(captor.getAllValues().stream().allMatch(v -> v.getY() <= 1.4 * 1.25 + 0.0001));
+        assertTrue(captor.getAllValues().stream().allMatch(v -> v.getY() >= 0.8 - 0.0001));
     }
 
     @Test

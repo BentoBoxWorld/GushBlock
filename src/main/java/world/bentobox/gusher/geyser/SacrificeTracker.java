@@ -1,7 +1,7 @@
 package world.bentobox.gusher.geyser;
 
 import java.util.Locale;
-import java.util.Map;
+import java.util.UUID;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -14,6 +14,7 @@ import org.bukkit.entity.Item;
 import org.bukkit.util.BoundingBox;
 import org.eclipse.jdt.annotation.Nullable;
 
+import world.bentobox.bentobox.api.user.User;
 import world.bentobox.bentobox.database.objects.Island;
 import world.bentobox.gusher.Gusher;
 import world.bentobox.gusher.dataobjects.GusherIslandData;
@@ -58,6 +59,12 @@ public class SacrificeTracker {
         for (Entity entity : world.getNearbyEntities(pool)) {
             if (!(entity instanceof Item item) || item.getTicksLived() < MIN_AGE_TICKS) {
                 continue;
+            }
+            // Protection: visitors may not sacrifice (spec §4.1). Attributed
+            // via the item's thrower; unattributed items (hopper etc.) pass.
+            UUID thrower = item.getThrower();
+            if (thrower != null && !island.isAllowed(User.getInstance(thrower), addon.SACRIFICE)) {
+                continue; // Leave the item; the pool rejects it
             }
             String channel = categorize(item.getItemStack().getType());
             int points = item.getItemStack().getAmount();

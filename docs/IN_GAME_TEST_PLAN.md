@@ -190,3 +190,63 @@ Tip: `/gushadmin forceerupt <you>` triggers eruptions instantly — no waiting.
 - `%gusher_eruption_countdown%`, `%gusher_phase_name%`,
   `%gusher_eruption_count%`, `%gusher_bias_summary%` resolve correctly.
 
+---
+
+## M3 — Cube systems
+
+### T3.1 Feeding & channels
+1. Hold an **oak log**, right-click your cube.
+- ✅ "Your cube absorbs the block. Channel: bouncy" (actionbar/chat), absorb
+  sound; the cube visually holds/absorbs the block (vanilla).
+- ✅ `/gush status` shows the cube's archetype.
+2. Force-erupt a few times.
+- ✅ Noticeably more **forestry** loot (logs/saplings).
+3. Repeat with **stone** (mineral), **wool** (husbandry), **ice** (gems —
+  watch the loot fly FASTER, +25%), **magma block** (nether channel at
+  Caldera+; the cube now hurts to touch — vanilla).
+
+### T3.2 Visitor protection
+1. Have a visitor try to feed/shear the cube and throw items into the pool.
+- ✅ Feed/shear blocked with a protection message; pool items just float
+  (not consumed). Toggle the flags in `/gush settings` and re-test.
+
+### T3.3 Sticky stash
+1. Feed a **honeycomb block**. Let 2-3 eruptions land loot near the cube.
+- ✅ Loot landing within ~4 blocks of the cube vanishes into it (soft absorb
+  sound). Debug: `Sticky cube absorbed ...`.
+2. `/gush stash`
+- ✅ Chest GUI with the absorbed loot. Take some out, close — reopen to
+  confirm the rest is still there (no dupes, no losses).
+3. Shear the cube (no sneak).
+- ✅ Stash contents pop out as items; cube KEEPS the honeycomb (still sticky).
+4. Sneak-shear the cube.
+- ✅ Vanilla shear: honeycomb ejected, archetype reset to unfed, any stash
+  ejected too.
+
+### T3.4 Warding
+1. Feed **soul sand**, jump to Supervolcano (`setcount 1000`), force-erupt
+   ~10 times, watch debug log.
+- ✅ `Warding active on island ... - hazards halved` lines; noticeably fewer
+  gas/mob/spike events than T2.5.
+
+### T3.5 THE TNT GAMBLE (the fun one)
+1. Feed **TNT**.
+- ✅ "&6JACKPOT ARMED!" warning. `/gush status` shows explosive.
+2. Force-erupt.
+- ✅ Huge payout (~5x loot), guaranteed rare item, "JACKPOT!" message.
+- ✅ Cube shears the TNT out automatically (no free TNT item on the ground).
+- ✅ Feeding TNT again: "The cube refuses more TNT for another N minute(s)."
+3. The ruin path: feed TNT again after cooldown (or set
+   `jackpot-cooldown-minutes: 0` + reload), then **flick fire/lava at the
+   cube** before the eruption.
+- ✅ The cube ignites (vanilla fuse) and DIES in the blast.
+- ✅ "&4BOOM! Your cube died in the blast! ... [24] hours" message; stash is
+  gone; `/gush status` shows cube lost with a very long timer.
+- ✅ `/gushadmin respawncube <you>` brings it back for further testing.
+4. Control: without TNT fed, try igniting the cube.
+- ✅ Invulnerable as always (debug shows cancelled damage).
+
+### T3.6 Cube death respawn (regular)
+1. `/kill` the (non-explosive) cube as op.
+- ✅ Normal 60s respawn still applies (not 24h).
+

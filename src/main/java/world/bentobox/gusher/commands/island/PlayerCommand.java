@@ -24,6 +24,9 @@ public class PlayerCommand extends DefaultPlayerCommand {
         new IslandStatusCommand(this,
                 settings.getStatusCommand().split(" ")[0],
                 settings.getStatusCommand().split(" "));
-        // M3: stash command
+        // Stash
+        new IslandStashCommand(this,
+                settings.getStashCommand().split(" ")[0],
+                settings.getStashCommand().split(" "));
     }
 }

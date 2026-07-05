@@ -1,5 +1,6 @@
 package world.bentobox.gusher;
 
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.World.Environment;
 import org.bukkit.WorldCreator;
@@ -11,10 +12,14 @@ import org.eclipse.jdt.annotation.Nullable;
 import world.bentobox.bentobox.api.addons.GameModeAddon;
 import world.bentobox.bentobox.api.configuration.Config;
 import world.bentobox.bentobox.api.configuration.WorldSettings;
+import world.bentobox.bentobox.api.flags.Flag;
 import world.bentobox.bentobox.database.objects.Island;
+import world.bentobox.bentobox.managers.RanksManager;
 import world.bentobox.gusher.commands.admin.AdminCommand;
 import world.bentobox.gusher.commands.island.PlayerCommand;
+import world.bentobox.gusher.cube.CubeListener;
 import world.bentobox.gusher.cube.CubeManager;
+import world.bentobox.gusher.cube.StashGui;
 import world.bentobox.gusher.dataobjects.GusherIslandData;
 import world.bentobox.gusher.dataobjects.IslandDataManager;
 import world.bentobox.gusher.generators.VoidChunkGenerator;
@@ -52,6 +57,26 @@ public class Gusher extends GameModeAddon {
     private Debug debug;
     /** Placeholder manager */
     private GusherPlaceholders placeholders;
+    /** The sticky stash GUI */
+    private StashGui stashGui;
+
+    /**
+     * Who may feed and shear the island cube (spec §4.1).
+     */
+    public final Flag CUBE_FEED = new Flag.Builder("GUSHER_CUBE_FEED", Material.SULFUR_CUBE_SPAWN_EGG)
+            .mode(Flag.Mode.BASIC)
+            .type(Flag.Type.PROTECTION)
+            .defaultRank(RanksManager.MEMBER_RANK)
+            .build();
+
+    /**
+     * Who may sacrifice items into the geyser pool (spec §4.1).
+     */
+    public final Flag SACRIFICE = new Flag.Builder("GUSHER_SACRIFICE", Material.POTENT_SULFUR)
+            .mode(Flag.Mode.BASIC)
+            .type(Flag.Type.PROTECTION)
+            .defaultRank(RanksManager.MEMBER_RANK)
+            .build();
 
     @Override
     public void onLoad() {
@@ -64,6 +89,9 @@ public class Gusher extends GameModeAddon {
             // Register commands
             playerCommand = new PlayerCommand(this);
             adminCommand = new AdminCommand(this);
+            // Register protection flags
+            getPlugin().getFlagsManager().registerFlag(this, CUBE_FEED);
+            getPlugin().getFlagsManager().registerFlag(this, SACRIFICE);
         }
     }
 
@@ -96,6 +124,9 @@ public class Gusher extends GameModeAddon {
         }
         cubeManager = new CubeManager(this);
         registerListener(cubeManager);
+        registerListener(new CubeListener(this));
+        stashGui = new StashGui(this);
+        registerListener(stashGui);
         geyserEngine = new GeyserEngine(this);
         registerListener(geyserEngine);
         geyserEngine.start();
@@ -279,6 +310,13 @@ public class Gusher extends GameModeAddon {
      */
     public GusherPlaceholders getGusherPlaceholders() {
         return placeholders;
+    }
+
+    /**
+     * @return the stash GUI
+     */
+    public StashGui getStashGui() {
+        return stashGui;
     }
 
     /**

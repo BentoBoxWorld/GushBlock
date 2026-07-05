@@ -133,6 +133,8 @@ public class GeyserEngine implements Listener {
         addon.getCubeManager().tetherCube(island, status.getGeyserBase());
         // Consume sacrifices thrown into the pool
         sacrificeTracker.check(island, status.getGeyserBase());
+        // Sticky cube absorbs nearby landed loot (spec §4.3)
+        addon.getCubeManager().collectSticky(island);
         switch (status.getState()) {
         case IDLE -> {
             if (status.countDown() <= 0) {
@@ -364,12 +366,26 @@ public class GeyserEngine implements Listener {
         int count = phase.rollLootCount(RAND);
         String activeChannel = addon.getCubeManager().getActiveChannel(island);
         double channelMultiplier = addon.getSettings().getChannelWeightMultiplier();
+        // Jackpot Mode (spec §4.4): multiplied loot count, ≥1 top-rarity item
+        boolean jackpot = data.isJackpotArmed();
+        if (jackpot) {
+            count *= Math.max(1, addon.getSettings().getJackpotMultiplier());
+        }
+        // fast_sliding: loot launches 25% faster - harder catches (spec §4.3)
+        double vMult = addon.getCubeManager().getArchetype(island).getLootVelocityMultiplier();
         List<Item> loot = new ArrayList<>(count);
         double spread = addon.getSettings().getLootSpread();
         double vMin = addon.getSettings().getLootVelocityMin();
         double vMax = addon.getSettings().getLootVelocityMax();
         for (int i = 0; i < count; i++) {
-            LootEntry entry = phase.roll(RAND, activeChannel, channelMultiplier, data.getPendingBias());
+            LootEntry entry;
+            if (jackpot && i == 0) {
+                // Guaranteed top-rarity: the lowest-weight item entry in the table
+                entry = phase.getLoot().stream().filter(le -> !le.isCommand())
+                        .min(java.util.Comparator.comparingInt(LootEntry::weight)).orElse(null);
+            } else {
+                entry = phase.roll(RAND, activeChannel, channelMultiplier, data.getPendingBias());
+            }
             if (entry == null) {
                 continue;
             }
@@ -379,13 +395,25 @@ public class GeyserEngine implements Listener {
             }
             Item item = world.dropItem(top, entry.toItemStack(RAND));
             item.setVelocity(new Vector(
-                    (RAND.nextDouble() - 0.5) * 2 * spread,
-                    vMin + RAND.nextDouble() * (vMax - vMin),
-                    (RAND.nextDouble() - 0.5) * 2 * spread));
+                    (RAND.nextDouble() - 0.5) * 2 * spread * vMult,
+                    (vMin + RAND.nextDouble() * (vMax - vMin)) * vMult,
+                    (RAND.nextDouble() - 0.5) * 2 * spread * vMult));
             item.getPersistentDataContainer().set(GusherPdc.LOOT, PersistentDataType.BYTE, (byte) 1);
             item.getPersistentDataContainer().set(GusherPdc.LOOT_ISLAND, PersistentDataType.STRING,
                     island.getUniqueId());
             loot.add(item);
+        }
+        if (jackpot) {
+            // The gamble resolves: disarm, eject the TNT, start the cooldown
+            data.setJackpotArmed(false);
+            data.setJackpotCooldownUntil(System.currentTimeMillis()
+                    + addon.getSettings().getJackpotCooldownMinutes() * 60_000L);
+            addon.getCubeManager().ejectTnt(island);
+            for (Player player : island.getPlayersOnIsland()) {
+                User.getInstance(player).sendMessage("gusher.cube.jackpot-hit");
+            }
+            addon.getDebug().log(() -> "JACKPOT eruption on island " + island.getUniqueId() + ": " + loot.size()
+                    + " items");
         }
         return loot;
     }

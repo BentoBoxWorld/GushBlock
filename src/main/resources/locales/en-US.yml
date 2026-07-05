@@ -2,6 +2,16 @@
 meta:
   authors:
     - tastybento
+protection:
+  flags:
+    GUSHER_CUBE_FEED:
+      name: "Cube feed/shear"
+      description: "Toggle who can feed blocks to\nand shear the island cube"
+      hint: "Cube feeding disabled"
+    GUSHER_SACRIFICE:
+      name: "Geyser sacrifices"
+      description: "Toggle who can sacrifice items\ninto the geyser pool"
+      hint: "Sacrificing disabled"
 gusher:
   commands:
     status:
@@ -13,6 +23,8 @@ gusher:
       cube-unnamed: "unnamed"
       cube-unfed: "unfed"
       cube-lost: "&c Cube lost! Respawns in [number]s"
+    stash:
+      description: "open your island's sticky stash"
     admin:
       reload:
         description: "reload the phase files"
@@ -35,6 +47,13 @@ gusher:
   cube:
     respawned: "&a Your cube crawls back out of the vent!"
     died: "&c Your cube has died! It will respawn in [number] seconds."
+    died-blast: "&4&l BOOM! &r&c Your cube died in the blast! It will respawn in [number] hours. The stash is gone."
+    fed: "&a Your cube absorbs the block. Channel: &f[description]"
+    sheared: "&a Your cube is back to its base state."
+    stash-ejected: "&a The cube coughs up [number] stack(s) of loot."
+    jackpot-armed: "&6&l JACKPOT ARMED! &r&e The next eruption pays 5x... unless something ignites the cube. Keep fire away!"
+    jackpot-hit: "&6&l JACKPOT! &r&e The geyser pays out!"
+    jackpot-cooldown: "&c The cube refuses more TNT for another [number] minute(s)."
   geyser:
     telegraph: "&e The geyser rumbles..."
     telegraph-countdown: "&e The geyser rumbles... &c[number]s"

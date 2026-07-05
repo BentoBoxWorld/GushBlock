@@ -119,6 +119,37 @@ velocity, loot spread, sounds in-game before building M2 on top.
 - Tests: 75 green (PhaseTest incl. channel/bias statistics, PhasesManagerTest,
   SacrificeTrackerTest, engine phase-advance + bias-clear tests).
 
-## M3 — Cube systems (next)
-Feed detection, archetype→channel via vanilla item tags, sticky stash,
-warding, TNT gamble.
+## M3 — Cube systems ✅ (2026-07-05)
+
+**Delivered**
+- `CubeArchetype` enum: block → archetype via **vanilla
+  `sulfur_cube_archetype/*` item tags** (authoritative when present) with the
+  spec §4.3 family-table fallback (also the unit-test path — those tags are
+  null under MockBukkit). Channels: regular→mineral, bouncy→forestry,
+  light→husbandry, fast_sliding→gems (+25% loot velocity), hot→nether;
+  sticky/high_resistance/explosive → behavior twists, no channel.
+- `CubeListener`: feed via `PlayerInteractEntityEvent` (plugin state is
+  authoritative, vanilla absorb runs for visuals — Q1 strategy); cancellable
+  `CubeFedEvent`; `GUSHER_CUBE_FEED` protection flag (visitors denied).
+  Shear: sticky+normal = eject stash (honeycomb kept, vanilla cancelled);
+  sneak-shear = full reset (vanilla shear proceeds, stash ejected first).
+- Sticky stash: 1s auto-collect of landed PDC-tagged loot within
+  `cube.sticky-radius`, stack-merging; `/gush stash` chest GUI (contents move
+  view↔stash on open/close, no duping); eject on shear.
+- Warding: high-resistance cube halves all hazard chances.
+- **TNT gamble** (spec §4.4): feed TNT → Jackpot Mode (blocked during
+  cooldown). Next eruption: loot ×`jackpot-multiplier`, first item is the
+  table's rarest entry, then disarm + `jackpot-cooldown-minutes` + cube shears
+  the TNT out (ejected TNT item deleted). While explosive:
+  fire/lava/explosion damage passes through the invulnerability shield —
+  ignition kills the cube: `CubeDeathEvent(jackpotBlast=true)`, stash wiped,
+  archetype cleared, `cube.death-respawn-hours` (24h) respawn, BOOM message.
+- `GUSHER_SACRIFICE` flag enforced via item thrower in `SacrificeTracker`.
+- Events: `CubeFedEvent` (cancellable), `CubeDeathEvent`.
+- Tests: 97 green (`CubeArchetypeTest`, `CubeListenerTest`, sticky-collect +
+  stash + archetype tests in `CubeManagerTest`, jackpot + velocity tests in
+  `GeyserEngineTest`).
+
+## M4 — Polish (next)
+Catch streaks, sound/particle pass, locale completeness, Level/Challenges
+hooks, coverage pass.

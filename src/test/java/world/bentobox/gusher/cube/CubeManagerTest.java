@@ -36,6 +36,7 @@ import world.bentobox.gusher.dataobjects.GusherIslandData;
 import world.bentobox.gusher.dataobjects.IslandDataManager;
 import world.bentobox.gusher.util.Debug;
 import world.bentobox.gusher.util.GusherPdc;
+// CubeArchetype referenced without FQN because the `world` field shadows the package root
 
 /**
  * Tests the CubeManager cube binding, lookup and protection logic.
@@ -264,6 +265,83 @@ class CubeManagerTest extends CommonTestSetup {
         cm.tetherCube(island, location);
         // ensureCube path: respawn clock started
         assertTrue(data.getCubeRespawnAt() > 0);
+    }
+
+    // ------------------------------------------------------------------
+    // Archetype & sticky collect
+    // ------------------------------------------------------------------
+
+    @Test
+    void testGetArchetypeNoneWithoutCube() {
+        data.setCubeArchetype("sticky");
+        data.setCubeId(null);
+        assertEquals(CubeArchetype.NONE, cm.getArchetype(island));
+        assertNull(cm.getActiveChannel(island));
+    }
+
+    @Test
+    void testGetArchetypeAndChannelWithCube() {
+        primeCubeAt(1.0, 1.0, 1.0);
+        data.setCubeArchetype("hot");
+        assertEquals(CubeArchetype.HOT, cm.getArchetype(island));
+        assertEquals("nether", cm.getActiveChannel(island));
+    }
+
+    @Test
+    void testCollectStickyAbsorbsLandedLoot() {
+        primeCubeAt(1.0, 1.0, 1.0);
+        data.setCubeArchetype("sticky");
+        when(cube.getBoundingBox()).thenReturn(new org.bukkit.util.BoundingBox(0, 0, 0, 1, 1, 1));
+        when(cube.getWorld()).thenReturn(world);
+        org.bukkit.entity.Item item = mock(org.bukkit.entity.Item.class);
+        org.bukkit.persistence.PersistentDataContainer itemPdc = mock(
+                org.bukkit.persistence.PersistentDataContainer.class);
+        when(item.getPersistentDataContainer()).thenReturn(itemPdc);
+        when(itemPdc.has(GusherPdc.LOOT,
+                org.bukkit.persistence.PersistentDataType.BYTE)).thenReturn(true);
+        when(item.isOnGround()).thenReturn(true);
+        when(item.getItemStack()).thenReturn(new org.bukkit.inventory.ItemStack(Material.SULFUR, 3));
+        when(world.getNearbyEntities(any(org.bukkit.util.BoundingBox.class)))
+                .thenReturn(java.util.List.of(item));
+
+        cm.collectSticky(island);
+
+        verify(item).remove();
+        assertEquals(1, data.getStickyStash().size());
+        assertEquals(3, data.getStickyStash().get(0).getAmount());
+    }
+
+    @Test
+    void testCollectStickyIgnoresAirborneAndUntagged() {
+        primeCubeAt(1.0, 1.0, 1.0);
+        data.setCubeArchetype("sticky");
+        when(cube.getBoundingBox()).thenReturn(new org.bukkit.util.BoundingBox(0, 0, 0, 1, 1, 1));
+        when(cube.getWorld()).thenReturn(world);
+        org.bukkit.entity.Item airborne = mock(org.bukkit.entity.Item.class);
+        org.bukkit.persistence.PersistentDataContainer airbornePdc = mock(
+                org.bukkit.persistence.PersistentDataContainer.class);
+        when(airborne.getPersistentDataContainer()).thenReturn(airbornePdc);
+        when(airborne.isOnGround()).thenReturn(false);
+        when(world.getNearbyEntities(any(org.bukkit.util.BoundingBox.class)))
+                .thenReturn(java.util.List.of(airborne));
+
+        cm.collectSticky(island);
+
+        verify(airborne, never()).remove();
+        assertTrue(data.getStickyStash().isEmpty());
+    }
+
+    @Test
+    void testEjectStash() {
+        data.getStickyStash().add(new org.bukkit.inventory.ItemStack(Material.SULFUR, 5));
+        data.getStickyStash().add(new org.bukkit.inventory.ItemStack(Material.DIAMOND, 1));
+        when(world.dropItemNaturally(any(), any())).thenReturn(mock(org.bukkit.entity.Item.class));
+
+        int ejected = cm.ejectStash(island, location);
+
+        assertEquals(2, ejected);
+        assertTrue(data.getStickyStash().isEmpty());
+        verify(world, org.mockito.Mockito.times(2)).dropItemNaturally(any(), any());
     }
 
     // ------------------------------------------------------------------

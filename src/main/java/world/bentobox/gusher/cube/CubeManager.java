@@ -1,5 +1,7 @@
 package world.bentobox.gusher.cube;
 
+import java.util.Iterator;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -14,12 +16,14 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.PotentSulfur;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.SulfurCube;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
@@ -35,6 +39,7 @@ import world.bentobox.bentobox.api.user.User;
 import world.bentobox.bentobox.database.objects.Island;
 import world.bentobox.gusher.Gusher;
 import world.bentobox.gusher.dataobjects.GusherIslandData;
+import world.bentobox.gusher.events.CubeDeathEvent;
 import world.bentobox.gusher.util.GusherPdc;
 
 /**
@@ -55,6 +60,12 @@ public class CubeManager implements Listener {
 
     /** How far below the geyser base counts as fallen off the platform. */
     private static final int FELL_OFF_DEPTH = 4;
+
+    /** Damage causes that may kill an EXPLOSIVE cube (the TNT gamble, spec §4.4). */
+    private static final java.util.Set<EntityDamageEvent.DamageCause> GAMBLE_DAMAGE = java.util.Set.of(
+            EntityDamageEvent.DamageCause.FIRE, EntityDamageEvent.DamageCause.FIRE_TICK,
+            EntityDamageEvent.DamageCause.LAVA, EntityDamageEvent.DamageCause.BLOCK_EXPLOSION,
+            EntityDamageEvent.DamageCause.ENTITY_EXPLOSION);
 
     private final Gusher addon;
 
@@ -336,16 +347,27 @@ public class CubeManager implements Listener {
     // ---------------------------------------------------------------------
 
     /**
-     * Bound cubes are invulnerable in M0. (M3 will carve out the explicit TNT
-     * gamble ignition path.)
+     * Bound cubes are invulnerable - except the explicit TNT gamble (spec
+     * §4.4): while explosive, fire/lava/explosion damage follows vanilla
+     * rules, so an ignited armed cube dies in the blast.
      * @param e the event
      */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onCubeDamage(EntityDamageEvent e) {
-        if (isBoundCube(e.getEntity())) {
-            addon.getDebug().log(() -> "Cancelled " + e.getCause() + " damage to bound cube " + e.getEntity().getUniqueId());
-            e.setCancelled(true);
+        String islandId = getBoundIslandId(e.getEntity());
+        if (islandId == null) {
+            return;
         }
+        boolean explosive = addon.getIslands().getIslandById(islandId)
+                .map(island -> CubeArchetype.fromId(addon.getIslandData(island).getCubeArchetype()))
+                .orElse(CubeArchetype.NONE) == CubeArchetype.EXPLOSIVE;
+        if (explosive && GAMBLE_DAMAGE.contains(e.getCause())) {
+            addon.getDebug().log(() -> "Allowing " + e.getCause() + " damage to EXPLOSIVE cube "
+                    + e.getEntity().getUniqueId() + " - the gamble is live");
+            return;
+        }
+        addon.getDebug().log(() -> "Cancelled " + e.getCause() + " damage to bound cube " + e.getEntity().getUniqueId());
+        e.setCancelled(true);
     }
 
     /**
@@ -361,15 +383,33 @@ public class CubeManager implements Listener {
         }
         addon.getIslands().getIslandById(islandId).ifPresent(island -> {
             GusherIslandData data = addon.getIslandData(island);
+            // The TNT gamble lost (spec §4.4): long respawn, stash and bonuses gone
+            boolean jackpotBlast = CubeArchetype.fromId(data.getCubeArchetype()) == CubeArchetype.EXPLOSIVE;
+            long respawnAt = System.currentTimeMillis() + (jackpotBlast
+                    ? addon.getSettings().getCubeDeathRespawnHours() * 3600_000L
+                    : addon.getSettings().getCubeRespawnSeconds() * 1000L);
             data.setCubeId(null);
-            data.setCubeRespawnAt(System.currentTimeMillis()
-                    + addon.getSettings().getCubeRespawnSeconds() * 1000L);
+            data.setCubeRespawnAt(respawnAt);
+            data.setCubeArchetype("");
+            data.setJackpotArmed(false);
+            if (jackpotBlast) {
+                data.getStickyStash().clear();
+            }
             addon.getIslandDataManager().save(island);
+            Bukkit.getPluginManager().callEvent(new CubeDeathEvent(island, jackpotBlast, respawnAt));
             addon.getDebug().log(() -> "Bound cube died on island " + islandId + " cause "
-                    + (e.getEntity().getLastDamageCause() == null ? "unknown" : e.getEntity().getLastDamageCause().getCause()));
+                    + (e.getEntity().getLastDamageCause() == null ? "unknown" : e.getEntity().getLastDamageCause().getCause())
+                    + (jackpotBlast ? " - JACKPOT BLAST, respawn in " + addon.getSettings().getCubeDeathRespawnHours() + "h" : ""));
             island.getMemberSet().stream().map(User::getInstance).filter(Objects::nonNull).filter(User::isOnline)
-                    .forEach(user -> user.sendMessage("gusher.cube.died", TextVariables.NUMBER,
-                            String.valueOf(addon.getSettings().getCubeRespawnSeconds())));
+                    .forEach(user -> {
+                        if (jackpotBlast) {
+                            user.sendMessage("gusher.cube.died-blast", TextVariables.NUMBER,
+                                    String.valueOf(addon.getSettings().getCubeDeathRespawnHours()));
+                        } else {
+                            user.sendMessage("gusher.cube.died", TextVariables.NUMBER,
+                                    String.valueOf(addon.getSettings().getCubeRespawnSeconds()));
+                        }
+                    });
         });
     }
 
@@ -415,16 +455,130 @@ public class CubeManager implements Listener {
     }
 
     /**
+     * The island cube's current plugin-side archetype. NONE while the cube is
+     * unfed, lost or dead - a lost cube confers no bonuses (spec §4.4).
+     *
+     * @param island the island
+     * @return the archetype
+     */
+    @NonNull
+    public CubeArchetype getArchetype(Island island) {
+        if (getCube(island) == null) {
+            return CubeArchetype.NONE;
+        }
+        return CubeArchetype.fromId(addon.getIslandData(island).getCubeArchetype());
+    }
+
+    /**
      * The loot channel the island's cube currently selects (spec §4.3).
-     * M3 implements feed detection and archetype mapping; until then no
-     * channel is active.
      *
      * @param island the island
      * @return active channel name (mineral/forestry/husbandry/gems/nether) or null
      */
     @Nullable
     public String getActiveChannel(Island island) {
-        return null; // M3
+        return getArchetype(island).getChannel();
+    }
+
+    /**
+     * Sticky auto-collect (spec §4.3): landed loot within
+     * {@code cube.sticky-radius} of a sticky cube is absorbed into the
+     * island's virtual stash. Called once per second from the geyser tick.
+     *
+     * @param island the island
+     */
+    public void collectSticky(Island island) {
+        if (getArchetype(island) != CubeArchetype.STICKY) {
+            return;
+        }
+        SulfurCube cube = getCube(island);
+        if (cube == null) {
+            return;
+        }
+        double radius = addon.getSettings().getStickyRadius();
+        BoundingBox box = cube.getBoundingBox().expand(radius);
+        GusherIslandData data = addon.getIslandData(island);
+        boolean changed = false;
+        for (Entity entity : cube.getWorld().getNearbyEntities(box)) {
+            if (entity instanceof Item item && item.isOnGround()
+                    && item.getPersistentDataContainer().has(GusherPdc.LOOT, PersistentDataType.BYTE)) {
+                addToStash(data.getStickyStash(), item.getItemStack());
+                item.remove();
+                cube.getWorld().playSound(cube.getLocation(), Sound.ENTITY_SULFUR_CUBE_ABSORB, 0.6f, 1.4f);
+                changed = true;
+                addon.getDebug().log(() -> "Sticky cube absorbed " + item.getItemStack().getType() + " x"
+                        + item.getItemStack().getAmount() + " on island " + island.getUniqueId());
+            }
+        }
+        if (changed) {
+            addon.getIslandDataManager().save(island);
+        }
+    }
+
+    /**
+     * Merge a stack into the stash, topping up same-type stacks first.
+     */
+    private void addToStash(List<ItemStack> stash, ItemStack stack) {
+        ItemStack remaining = stack.clone();
+        for (ItemStack existing : stash) {
+            if (existing.isSimilar(remaining) && existing.getAmount() < existing.getMaxStackSize()) {
+                int space = existing.getMaxStackSize() - existing.getAmount();
+                int move = Math.min(space, remaining.getAmount());
+                existing.setAmount(existing.getAmount() + move);
+                remaining.setAmount(remaining.getAmount() - move);
+                if (remaining.getAmount() <= 0) {
+                    return;
+                }
+            }
+        }
+        stash.add(remaining);
+    }
+
+    /**
+     * Eject the sticky stash as item entities at a location (shear behavior).
+     *
+     * @param island the island
+     * @param location where to drop the items
+     * @return number of stacks ejected
+     */
+    public int ejectStash(Island island, Location location) {
+        GusherIslandData data = addon.getIslandData(island);
+        int count = 0;
+        Iterator<ItemStack> it = data.getStickyStash().iterator();
+        while (it.hasNext()) {
+            location.getWorld().dropItemNaturally(location, it.next());
+            it.remove();
+            count++;
+        }
+        if (count > 0) {
+            location.getWorld().playSound(location, Sound.ENTITY_SULFUR_CUBE_EJECT, 1.0f, 1.0f);
+            addon.getIslandDataManager().save(island);
+        }
+        return count;
+    }
+
+    /**
+     * After the jackpot eruption the cube ejects the TNT safely (spec §4.4):
+     * plugin-side archetype reset; the vanilla absorbed block is removed by
+     * shearing the entity and deleting the ejected TNT item.
+     *
+     * @param island the island
+     */
+    public void ejectTnt(Island island) {
+        GusherIslandData data = addon.getIslandData(island);
+        data.setCubeArchetype("");
+        SulfurCube cube = getCube(island);
+        if (cube != null) {
+            cube.shear();
+            // Remove the ejected TNT item so it cannot be re-fed for free
+            for (Entity entity : cube.getWorld().getNearbyEntities(cube.getBoundingBox().expand(2))) {
+                if (entity instanceof Item item && item.getItemStack().getType() == Material.TNT) {
+                    item.remove();
+                }
+            }
+        }
+        addon.getIslandDataManager().save(island);
+        addon.getDebug().log(() -> "TNT ejected after jackpot on island " + island.getUniqueId());
     }
 
     /**
