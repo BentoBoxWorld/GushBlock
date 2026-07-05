@@ -97,8 +97,10 @@ public class Settings implements WorldSettings {
     private double lootVelocityMax = 1.4;
 
     @ConfigComment("Maximum horizontal spread velocity for launched loot items.")
+    @ConfigComment("Careful: airborne items drift ~30x this value in blocks before landing.")
+    @ConfigComment("0.1 lands loot within ~1-4 blocks of the vent; 0.2 sprays most of it into the void.")
     @ConfigEntry(path = "geyser.loot-spread")
-    private double lootSpread = 0.35;
+    private double lootSpread = 0.1;
 
     @ConfigComment("Catch window in ticks. Loot picked up while airborne or within this many ticks")
     @ConfigComment("of first ground contact counts as 'caught' for streaks.")

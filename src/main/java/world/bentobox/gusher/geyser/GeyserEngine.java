@@ -151,7 +151,12 @@ public class GeyserEngine implements Listener {
         case ERUPTING -> {
             eruptingEffects(status);
             if (status.countDown() <= 0) {
+                // Quieten the vanilla geyser FIRST: while the block is
+                // ERUPTING, vanilla launches anything in the column sky-high
+                // and loot drifts far past the platform into the void
+                // (playtest bug: "eruptions happen but no loot").
                 setGeyserBlockState(status.getGeyserBase(), PotentSulfur.State.DORMANT);
+                payOutLoot(island, status);
                 status.setState(GeyserState.COOLDOWN, COOLDOWN_SECONDS);
                 addon.getDebug().log(() -> "Geyser " + island.getUniqueId() + " ERUPTING -> COOLDOWN");
             }
@@ -261,15 +266,9 @@ public class GeyserEngine implements Listener {
         world.spawnParticle(Particle.GEYSER_POOF, top, 1, new Particle.GeyserBase(2, 1.5f));
         world.spawnParticle(Particle.SPLASH, top, 60, 0.4, 0.6, 0.4, 0.2);
 
-        // Loot from the phase table, biased by cube channel and sacrifices
-        List<Item> loot = spawnLoot(island, top, phase, data);
-
-        // Bias was for this eruption only (spec §5)
-        if (!data.getPendingBias().isEmpty()) {
-            addon.getDebug().log(() -> "Bias consumed on island " + island.getUniqueId() + ": "
-                    + data.getPendingBias());
-            data.getPendingBias().clear();
-        }
+        // Loot pays out when the plume settles (see payOutLoot) so the
+        // vanilla eruption cannot fling it into the void
+        status.setPendingLootPhase(phase);
 
         // Hazards (spec §3.3)
         hazardRoller.roll(island, phase.getHazards(), base);
@@ -289,13 +288,38 @@ public class GeyserEngine implements Listener {
         }
         addon.getIslandDataManager().save(island);
 
-        // Post-event
-        Bukkit.getPluginManager().callEvent(new GeyserEruptedEvent(island, base, loot, count));
-
         status.setState(GeyserState.ERUPTING, addon.getSettings().getEruptingSeconds());
         String phaseName = phase.getName();
-        addon.getDebug().log(() -> "Geyser " + island.getUniqueId() + " ERUPTED (phase " + phaseName + "): "
-                + loot.size() + " loot items, eruption #" + count);
+        addon.getDebug().log(() -> "Geyser " + island.getUniqueId() + " ERUPTED (phase " + phaseName
+                + "), eruption #" + count + " - loot pays out when the plume settles");
+    }
+
+    /**
+     * The plume has settled (block back to DORMANT): launch the loot with our
+     * controlled velocities and fire the post-event. Doing this after the
+     * vanilla eruption ends is what keeps loot on the island.
+     */
+    private void payOutLoot(Island island, GeyserStatus status) {
+        Phase phase = status.getPendingLootPhase();
+        if (phase == null) {
+            return;
+        }
+        status.setPendingLootPhase(null);
+        Location base = status.getGeyserBase();
+        GusherIslandData data = addon.getIslandData(island);
+        List<Item> loot = spawnLoot(island, poolTop(base), phase, data);
+
+        // Bias was for this eruption only (spec §5)
+        if (!data.getPendingBias().isEmpty()) {
+            addon.getDebug().log(() -> "Bias consumed on island " + island.getUniqueId() + ": "
+                    + data.getPendingBias());
+            data.getPendingBias().clear();
+            addon.getIslandDataManager().save(island);
+        }
+
+        Bukkit.getPluginManager().callEvent(
+                new GeyserEruptedEvent(island, base, loot, data.getEruptionCount()));
+        addon.getDebug().log(() -> "Geyser " + island.getUniqueId() + " paid out " + loot.size() + " loot items");
     }
 
     /**
@@ -339,6 +363,11 @@ public class GeyserEngine implements Listener {
                 base.getBlockX() + 1.5, base.getBlockY() + 3.0 + addon.getSettings().getColumnHeight(),
                 base.getBlockZ() + 1.5);
         for (Entity entity : world.getNearbyEntities(column)) {
+            // Loot items are never impulsed - double-launching flings them off
+            // the island
+            if (entity.getPersistentDataContainer().has(GusherPdc.LOOT, PersistentDataType.BYTE)) {
+                continue;
+            }
             // The island's cube goes straight up only - launching it sideways
             // flings it into the void (the tether would fetch it back, but the
             // straight ride up and down is the better spectacle anyway)
@@ -394,10 +423,14 @@ public class GeyserEngine implements Listener {
                 continue;
             }
             Item item = world.dropItem(top, entry.toItemStack(RAND));
+            // Radial launch: guaranteed outward motion so loot clears the
+            // pool and rains onto the platform instead of falling back in
+            double angle = RAND.nextDouble() * 2 * Math.PI;
+            double horizontal = (0.3 + RAND.nextDouble() * 0.7) * spread * vMult;
             item.setVelocity(new Vector(
-                    (RAND.nextDouble() - 0.5) * 2 * spread * vMult,
+                    Math.cos(angle) * horizontal,
                     (vMin + RAND.nextDouble() * (vMax - vMin)) * vMult,
-                    (RAND.nextDouble() - 0.5) * 2 * spread * vMult));
+                    Math.sin(angle) * horizontal));
             item.getPersistentDataContainer().set(GusherPdc.LOOT, PersistentDataType.BYTE, (byte) 1);
             item.getPersistentDataContainer().set(GusherPdc.LOOT_ISLAND, PersistentDataType.STRING,
                     island.getUniqueId());
@@ -514,13 +547,36 @@ public class GeyserEngine implements Listener {
     }
 
     /**
-     * Drop state for deleted islands.
+     * Drop state for deleted islands. BentoBox builds the DELETED event with
+     * only an {@link world.bentobox.bentobox.database.objects.IslandDeletion}
+     * payload - {@code getIsland()} is null and the payload does not carry
+     * the island id - so when the island is absent, prune any status whose
+     * geyser lies inside the deleted area instead.
      *
      * @param e the event
      */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onIslandDeleted(IslandDeletedEvent e) {
-        statuses.remove(e.getIsland().getUniqueId());
-        addon.getIslandDataManager().delete(e.getIsland().getUniqueId());
+        if (e.getIsland() != null) {
+            statuses.remove(e.getIsland().getUniqueId());
+            addon.getIslandDataManager().delete(e.getIsland().getUniqueId());
+            return;
+        }
+        if (e.getDeletedIslandInfo() == null || e.getDeletedIslandInfo().getLocation() == null) {
+            return;
+        }
+        World world = e.getDeletedIslandInfo().getWorld();
+        statuses.entrySet().removeIf(entry -> {
+            Location base = entry.getValue().getGeyserBase();
+            boolean inside = base != null && base.getWorld().equals(world)
+                    && base.getBlockX() >= e.getDeletedIslandInfo().getMinX()
+                    && base.getBlockX() <= e.getDeletedIslandInfo().getMaxX()
+                    && base.getBlockZ() >= e.getDeletedIslandInfo().getMinZ()
+                    && base.getBlockZ() <= e.getDeletedIslandInfo().getMaxZ();
+            if (inside) {
+                addon.getDebug().log(() -> "Pruned geyser status for deleted island " + entry.getKey());
+            }
+            return inside;
+        });
     }
 }

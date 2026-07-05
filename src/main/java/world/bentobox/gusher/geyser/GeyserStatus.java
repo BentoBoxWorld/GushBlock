@@ -26,6 +26,13 @@ public class GeyserStatus {
     private Location geyserBase;
 
     /**
+     * The phase whose loot the current eruption pays out. Set when the
+     * eruption fires; consumed when the plume settles and loot launches.
+     */
+    @Nullable
+    private Phase pendingLootPhase;
+
+    /**
      * @return the current state
      */
     public GeyserState getState() {
@@ -72,5 +79,20 @@ public class GeyserStatus {
      */
     public void setGeyserBase(@Nullable Location geyserBase) {
         this.geyserBase = geyserBase;
+    }
+
+    /**
+     * @return the phase whose loot the current eruption pays, or null
+     */
+    @Nullable
+    public Phase getPendingLootPhase() {
+        return pendingLootPhase;
+    }
+
+    /**
+     * @param pendingLootPhase the phase whose loot the current eruption pays
+     */
+    public void setPendingLootPhase(@Nullable Phase pendingLootPhase) {
+        this.pendingLootPhase = pendingLootPhase;
     }
 }

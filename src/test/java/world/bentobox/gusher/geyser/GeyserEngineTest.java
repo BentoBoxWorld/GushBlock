@@ -45,6 +45,7 @@ import world.bentobox.gusher.events.GeyserEruptEvent;
 import world.bentobox.gusher.events.GeyserEruptedEvent;
 import world.bentobox.gusher.events.GusherPhaseEvent;
 import world.bentobox.gusher.util.Debug;
+import world.bentobox.gusher.util.GusherPdc;
 
 /**
  * Tests the GeyserEngine state machine and eruption mechanics.
@@ -169,28 +170,39 @@ class GeyserEngineTest extends CommonTestSetup {
     void testTelegraphEruptsAtZero() {
         GeyserStatus status = prime(GeyserState.TELEGRAPH, 1);
         engine.tickIsland(island);
-        // Erupted: now in ERUPTING state
+        // Erupted: now in ERUPTING state, loot pending until the plume settles
         assertEquals(GeyserState.ERUPTING, status.getState());
         assertEquals(settings.getEruptingSeconds(), status.getCounter());
+        assertNotNull(status.getPendingLootPhase());
         // Eruption incremented the count and saved
         assertEquals(1, data.getEruptionCount());
         verify(islandDataManager).save(island);
-        // Both events fired
+        // Pre-event fired at eruption; loot has NOT paid out yet (vanilla
+        // plume would fling it into the void - playtest bug)
         ArgumentCaptor<Event> captor = ArgumentCaptor.forClass(Event.class);
         verify(pim, atLeastOnce()).callEvent(captor.capture());
         List<Event> events = captor.getAllValues();
         assertTrue(events.stream().anyMatch(GeyserEruptEvent.class::isInstance), "GeyserEruptEvent not fired");
-        assertTrue(events.stream().anyMatch(GeyserEruptedEvent.class::isInstance), "GeyserEruptedEvent not fired");
+        verify(world, never()).dropItem(any(), any());
     }
 
     @Test
-    void testEruptionSpawnsTaggedLoot() {
-        prime(GeyserState.TELEGRAPH, 1);
-        engine.tickIsland(island);
-        // Loot was spawned (4-8 items) and tagged
+    void testEruptionSpawnsTaggedLootWhenPlumeSettles() {
+        GeyserStatus status = prime(GeyserState.TELEGRAPH, 1);
+        engine.tickIsland(island); // erupts -> ERUPTING with pending loot
+        status.setState(GeyserState.ERUPTING, 1);
+        engine.tickIsland(island); // plume settles -> DORMANT + loot payout
+        assertEquals(GeyserState.COOLDOWN, status.getState());
+        assertNull(status.getPendingLootPhase());
+        // Loot was spawned (4-8 items), tagged and launched
         verify(world, atLeastOnce()).dropItem(any(), any());
         verify(itemPdc, atLeastOnce()).set(any(), any(), any());
         verify(lootItem, atLeastOnce()).setVelocity(any(Vector.class));
+        // Post-event carries the loot
+        ArgumentCaptor<Event> captor = ArgumentCaptor.forClass(Event.class);
+        verify(pim, atLeastOnce()).callEvent(captor.capture());
+        assertTrue(captor.getAllValues().stream().anyMatch(GeyserEruptedEvent.class::isInstance),
+                "GeyserEruptedEvent not fired");
     }
 
     @Test
@@ -214,6 +226,7 @@ class GeyserEngineTest extends CommonTestSetup {
     @Test
     void testEruptingMovesToCooldownThenIdle() {
         GeyserStatus status = prime(GeyserState.ERUPTING, 1);
+        status.setPendingLootPhase(null); // no eruption fired in this test
         engine.tickIsland(island);
         assertEquals(GeyserState.COOLDOWN, status.getState());
         // Cooldown expires back to IDLE
@@ -229,6 +242,7 @@ class GeyserEngineTest extends CommonTestSetup {
     @Test
     void testLaunchEntitiesAppliesUpwardVelocity() {
         Zombie zombie = mock(Zombie.class);
+        when(zombie.getPersistentDataContainer()).thenReturn(mock(PersistentDataContainer.class));
         when(zombie.getVelocity()).thenReturn(new Vector(0.1, 0, -0.1));
         when(world.getNearbyEntities(any(BoundingBox.class))).thenReturn(List.of(zombie));
 
@@ -240,6 +254,19 @@ class GeyserEngineTest extends CommonTestSetup {
         // Horizontal motion preserved
         assertEquals(0.1, captor.getValue().getX(), 0.0001);
         assertEquals(-0.1, captor.getValue().getZ(), 0.0001);
+    }
+
+    @Test
+    void testLaunchEntitiesSkipsTaggedLoot() {
+        Item taggedLoot = mock(Item.class);
+        PersistentDataContainer lootPdc = mock(PersistentDataContainer.class);
+        when(taggedLoot.getPersistentDataContainer()).thenReturn(lootPdc);
+        when(lootPdc.has(GusherPdc.LOOT, org.bukkit.persistence.PersistentDataType.BYTE)).thenReturn(true);
+        when(world.getNearbyEntities(any(BoundingBox.class))).thenReturn(List.of(taggedLoot));
+
+        engine.launchEntities(location);
+
+        verify(taggedLoot, never()).setVelocity(any());
     }
 
     // ------------------------------------------------------------------
@@ -294,11 +321,14 @@ class GeyserEngineTest extends CommonTestSetup {
     }
 
     @Test
-    void testBiasClearedAfterEruption() {
+    void testBiasClearedAfterPayout() {
         data.getPendingBias().put("mineral", 5);
-        prime(GeyserState.TELEGRAPH, 1);
-        engine.tickIsland(island);
-        assertTrue(data.getPendingBias().isEmpty(), "bias should clear after eruption");
+        GeyserStatus status = prime(GeyserState.TELEGRAPH, 1);
+        engine.tickIsland(island); // erupt
+        assertTrue(!data.getPendingBias().isEmpty(), "bias survives until payout");
+        status.setState(GeyserState.ERUPTING, 1);
+        engine.tickIsland(island); // payout
+        assertTrue(data.getPendingBias().isEmpty(), "bias should clear after payout");
     }
 
     // ------------------------------------------------------------------
@@ -324,6 +354,28 @@ class GeyserEngineTest extends CommonTestSetup {
         when(im.getIslands(world)).thenReturn(List.of(island));
         engine.tick();
         assertNotNull(engine.getStatus(island));
+    }
+
+    @Test
+    void testIslandDeletedWithNullIslandDoesNotThrow() {
+        // BentoBox fires the DELETED event with only an IslandDeletion payload
+        // (getIsland() == null) - live NPE from playtest round 2
+        engine.tickIsland(island);
+        var e = mock(world.bentobox.bentobox.api.events.island.IslandDeletedEvent.class);
+        when(e.getIsland()).thenReturn(null);
+        var deletion = mock(world.bentobox.bentobox.database.objects.IslandDeletion.class);
+        when(e.getDeletedIslandInfo()).thenReturn(deletion);
+        when(deletion.getLocation()).thenReturn(location);
+        when(deletion.getWorld()).thenReturn(world);
+        when(deletion.getMinX()).thenReturn(-100);
+        when(deletion.getMaxX()).thenReturn(100);
+        when(deletion.getMinZ()).thenReturn(-100);
+        when(deletion.getMaxZ()).thenReturn(100);
+
+        engine.onIslandDeleted(e); // must not throw
+
+        // Status pruned by location (geyser base 0,0,0 inside the box)
+        assertNull(engine.getStatus(island));
     }
 
     @Test

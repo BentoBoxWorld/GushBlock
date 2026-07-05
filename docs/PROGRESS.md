@@ -175,6 +175,31 @@ velocity, loot spread, sounds in-game before building M2 on top.
   code.
 - Blueprint phase-stamping: config-gated invasive feature, spec default off.
 
+## Playtest feedback round 2 (2026-07-05) — two bugs, both fixed
+
+**Bug 1 — NPE on island reset.** BentoBox fires `IslandDeletedEvent` with only
+an `IslandDeletion` payload; `getIsland()` is null (and the payload has no
+island id, just a location box). `GeyserEngine.onIslandDeleted` now
+null-guards and prunes statuses by location instead. Regression test added.
+
+**Bug 2 — "eruptions happen but no loot".** Diagnosed live on the test server
+(headless boot, `offline-eruptions` + forceloaded chunks, item-position
+probes via console). Two stacked causes:
+1. Loot spawned while the block was in vanilla `ERUPTING` state → the vanilla
+   geyser launch flung it sky-high.
+2. Airborne items travel **~30× their horizontal velocity** in blocks
+   (0.98/tick air drag over a 1.1-up-velocity flight). `loot-spread: 0.35`
+   meant 8–25 blocks of drift — past the 9×9 platform into the void.
+
+Fixes: loot now **pays out when the plume settles** (block back to DORMANT →
+controlled velocities; also reads as "the geyser spits out treasure as it
+settles"); radial-outward launch with guaranteed horizontal motion so items
+clear the pool; `loot-spread` default 0.35 → **0.1** (config comment documents
+the 30× amplification); eruption impulse skips PDC-tagged loot so lingering
+items are never re-launched. Verified empirically: 6/6 items landed on
+platform/rim within 4 blocks of the vent; 21 accumulated over 4 eruptions,
+0 lost, 0 eaten by the sacrifice pool, 0 errors.
+
 ## Status: all spec milestones M0–M4 complete
 Remaining work is playtest-driven tuning (constants in config.yml + phase
 YAMLs) and any feature follow-ups (Challenges pack, holograms/bossbar,

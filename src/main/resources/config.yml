@@ -31,7 +31,8 @@ geyser:
   # Maximum upward velocity for launched loot items.
   loot-velocity-max: 1.4
   # Maximum horizontal spread velocity for launched loot items.
-  loot-spread: 0.35
+  # Careful: airborne items drift ~30x this value in blocks before landing.
+  loot-spread: 0.1
   # Catch window in ticks.
   catch-window-ticks: 40
   # If true, island geysers erupt even when no island member or visitor is present.

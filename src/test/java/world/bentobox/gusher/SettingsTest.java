@@ -63,7 +63,7 @@ class SettingsTest {
         assertEquals(6, settings.getColumnHeight());
         assertEquals(0.8, settings.getLootVelocityMin(), 0.0001);
         assertEquals(1.4, settings.getLootVelocityMax(), 0.0001);
-        assertEquals(0.35, settings.getLootSpread(), 0.0001);
+        assertEquals(0.1, settings.getLootSpread(), 0.0001);
         assertEquals(40, settings.getCatchWindowTicks());
         assertFalse(settings.isOfflineEruptions());
     }
