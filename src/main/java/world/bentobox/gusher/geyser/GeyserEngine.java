@@ -145,6 +145,8 @@ public class GeyserEngine implements Listener {
                 return;
             }
         }
+        // Keep the cube on the island (and respawn it if lost)
+        addon.getCubeManager().tetherCube(island, status.getGeyserBase());
         switch (status.getState()) {
         case IDLE -> {
             if (status.countDown() <= 0) {
@@ -311,8 +313,12 @@ public class GeyserEngine implements Listener {
                 base.getBlockX() + 1.5, base.getBlockY() + 3.0 + addon.getSettings().getColumnHeight(),
                 base.getBlockZ() + 1.5);
         for (Entity entity : world.getNearbyEntities(column)) {
+            // The island's cube goes straight up only - launching it sideways
+            // flings it into the void (the tether would fetch it back, but the
+            // straight ride up and down is the better spectacle anyway)
+            boolean isCube = addon.getCubeManager().isBoundCube(entity);
             Vector velocity = entity.getVelocity();
-            entity.setVelocity(new Vector(velocity.getX(), launch, velocity.getZ()));
+            entity.setVelocity(new Vector(isCube ? 0 : velocity.getX(), launch, isCube ? 0 : velocity.getZ()));
             addon.getDebug().log(() -> "Launched " + entity.getType() + " " + entity.getUniqueId());
         }
     }

@@ -39,6 +39,8 @@ geyser:
 cube:
   # Seconds before a lost cube crawls back out of the vent.
   respawn-seconds: 60
+  # If the cube strays further than this many blocks from the geyser, it is teleported back.
+  tether-radius: 12.0
   # Hours (real time) before a cube killed in a TNT blast respawns.
   death-respawn-hours: 24
   # Radius in blocks around a sticky-archetype cube in which landed loot is auto-collected.

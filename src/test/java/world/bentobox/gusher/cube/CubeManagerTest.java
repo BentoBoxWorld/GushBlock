@@ -213,6 +213,60 @@ class CubeManagerTest extends CommonTestSetup {
     }
 
     // ------------------------------------------------------------------
+    // Tether
+    // ------------------------------------------------------------------
+
+    /**
+     * Set up a live cube at the given coordinates relative to the geyser base
+     * (which is the shared mocked location at 0,0,0).
+     */
+    private void primeCubeAt(double x, double y, double z) {
+        UUID cubeId = UUID.randomUUID();
+        data.setCubeId(cubeId);
+        mockedBukkit.when(() -> org.bukkit.Bukkit.getEntity(cubeId)).thenReturn(cube);
+        when(cube.isValid()).thenReturn(true);
+        Location cubeLoc = mock(Location.class);
+        when(cubeLoc.getX()).thenReturn(x);
+        when(cubeLoc.getY()).thenReturn(y);
+        when(cubeLoc.getZ()).thenReturn(z);
+        when(cubeLoc.getWorld()).thenReturn(world);
+        when(cube.getLocation()).thenReturn(cubeLoc);
+        when(location.add(org.mockito.ArgumentMatchers.anyDouble(), org.mockito.ArgumentMatchers.anyDouble(),
+                org.mockito.ArgumentMatchers.anyDouble())).thenReturn(location);
+    }
+
+    @Test
+    void testTetherLeavesNearbyCubeAlone() {
+        primeCubeAt(3.0, 1.0, 2.0); // well within default 12-block radius
+        cm.tetherCube(island, location);
+        verify(cube, never()).teleport(any(Location.class));
+    }
+
+    @Test
+    void testTetherFetchesStrayCube() {
+        primeCubeAt(20.0, 1.0, 0.0); // beyond radius
+        cm.tetherCube(island, location);
+        verify(cube).teleport(location);
+        verify(cube).setVelocity(any());
+    }
+
+    @Test
+    void testTetherFetchesFallenCube() {
+        primeCubeAt(1.0, -10.0, 0.0); // below the platform, inside radius
+        cm.tetherCube(island, location);
+        verify(cube).teleport(location);
+    }
+
+    @Test
+    void testTetherRunsLossAuditWhenCubeMissing() {
+        data.setCubeId(null);
+        data.setCubeRespawnAt(0);
+        cm.tetherCube(island, location);
+        // ensureCube path: respawn clock started
+        assertTrue(data.getCubeRespawnAt() > 0);
+    }
+
+    // ------------------------------------------------------------------
     // Geyser location
     // ------------------------------------------------------------------
 

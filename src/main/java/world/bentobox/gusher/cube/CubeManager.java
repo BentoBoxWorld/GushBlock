@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.Chest;
@@ -21,6 +22,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.Vector;
 import org.eclipse.jdt.annotation.NonNull;
 import org.eclipse.jdt.annotation.Nullable;
 
@@ -50,6 +52,9 @@ public class CubeManager implements Listener {
 
     /** Relative offset from the geyser base where the cube spawns. */
     private static final int CUBE_SPAWN_OFFSET_X = 2;
+
+    /** How far below the geyser base counts as fallen off the platform. */
+    private static final int FELL_OFF_DEPTH = 4;
 
     private final Gusher addon;
 
@@ -246,6 +251,43 @@ public class CubeManager implements Listener {
             cube.setCustomNameVisible(true);
         }
         addon.getIslandDataManager().save(island);
+    }
+
+    /**
+     * Keep the cube on the island. Sulfur cubes hop with slime AI and no cliff
+     * awareness, so an unattended cube bounces into the void within seconds.
+     * Called once per second per active island from the geyser engine tick:
+     * if the cube has strayed beyond {@code cube.tether-radius} of the geyser
+     * or fallen below the platform, plop it back beside the vent. Also runs
+     * the loss audit ({@link #ensureCube(Island)}) so a lost cube respawns
+     * while players are on the island, not only on re-entry.
+     *
+     * @param island the island
+     * @param geyserBase the island geyser's potent sulfur block location
+     */
+    public void tetherCube(Island island, Location geyserBase) {
+        SulfurCube cube = getCube(island);
+        if (cube == null) {
+            ensureCube(island);
+            return;
+        }
+        Location loc = cube.getLocation();
+        if (!geyserBase.getWorld().equals(loc.getWorld())) {
+            return;
+        }
+        double dx = loc.getX() - (geyserBase.getBlockX() + 0.5);
+        double dz = loc.getZ() - (geyserBase.getBlockZ() + 0.5);
+        double radius = addon.getSettings().getCubeTetherRadius();
+        boolean tooFar = dx * dx + dz * dz > radius * radius;
+        boolean fellOff = loc.getY() < geyserBase.getY() - FELL_OFF_DEPTH;
+        if (tooFar || fellOff) {
+            Location home = geyserBase.clone().add(CUBE_SPAWN_OFFSET_X + 0.5, 1.0, 0.5);
+            cube.teleport(home);
+            cube.setVelocity(new Vector(0, 0, 0));
+            geyserBase.getWorld().playSound(home, Sound.ENTITY_SULFUR_CUBE_BOUNCE, 1.0f, 1.0f);
+            addon.getDebug().log(() -> "Tethered cube on island " + island.getUniqueId() + " back to vent (was "
+                    + (tooFar ? "beyond radius " + radius : "below platform") + " at " + loc.toVector() + ")");
+        }
     }
 
     /**

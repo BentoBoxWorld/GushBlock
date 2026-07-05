@@ -114,6 +114,11 @@ public class Settings implements WorldSettings {
     @ConfigEntry(path = "cube.respawn-seconds")
     private int cubeRespawnSeconds = 60;
 
+    @ConfigComment("Cubes hop with no cliff awareness. If the cube strays further than this many blocks")
+    @ConfigComment("from the geyser (or falls off the platform), it is teleported back to the vent.")
+    @ConfigEntry(path = "cube.tether-radius")
+    private double cubeTetherRadius = 12.0;
+
     @ConfigComment("Hours (real time) before a cube killed in a TNT blast respawns. The high-stakes penalty.")
     @ConfigEntry(path = "cube.death-respawn-hours")
     private int cubeDeathRespawnHours = 24;
@@ -2027,6 +2032,8 @@ public class Settings implements WorldSettings {
 
     public int getCubeRespawnSeconds() { return cubeRespawnSeconds; }
     public void setCubeRespawnSeconds(int cubeRespawnSeconds) { this.cubeRespawnSeconds = cubeRespawnSeconds; }
+    public double getCubeTetherRadius() { return cubeTetherRadius; }
+    public void setCubeTetherRadius(double cubeTetherRadius) { this.cubeTetherRadius = cubeTetherRadius; }
     public int getCubeDeathRespawnHours() { return cubeDeathRespawnHours; }
     public void setCubeDeathRespawnHours(int cubeDeathRespawnHours) { this.cubeDeathRespawnHours = cubeDeathRespawnHours; }
     public double getStickyRadius() { return stickyRadius; }

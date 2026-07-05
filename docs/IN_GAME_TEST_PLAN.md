@@ -56,6 +56,17 @@ share `logs/latest.log` after each session.
   the cube respawns beside the geyser, message "crawls back out of the vent".
 - ✅ Debug log shows the missing-cube detection and respawn lines.
 
+### T0.5b Cube tether (added after first playtest)
+1. Watch the cube hop around for a few minutes.
+- ✅ It never gets further than ~12 blocks from the geyser: the moment it
+  strays or hops off the edge, it pops back beside the vent with a squishy
+  bounce sound.
+- ✅ During an eruption the cube in the column rides straight UP only (no
+  sideways fling into the void).
+- ✅ Debug log shows `Tethered cube on island ... back to vent` lines.
+- ⚖ Judge: is 12 blocks (`cube.tether-radius`) right? Teleport-back feel OK,
+  or would you prefer it bounced back toward the vent?
+
 ### T0.6 Cube protection
 1. Hit the cube with fists/sword; shoot with a bow; splash a harming potion.
 - ✅ No damage taken (debug log shows `Cancelled <CAUSE> damage to bound cube`).

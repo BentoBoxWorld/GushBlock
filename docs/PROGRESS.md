@@ -80,5 +80,15 @@
 **Playtest gate:** M1 is the product-feel milestone — tune interval, launch
 velocity, loot spread, sounds in-game before building M2 on top.
 
+## Playtest feedback round 1 (2026-07-05)
+- "Eruption looks great." ✔
+- **Bug:** cube hopped off the island into the void within seconds (slime AI
+  has no cliff awareness). Fix: `CubeManager.tetherCube()` — once per second
+  per active island (piggybacked on the geyser tick), teleports the cube back
+  beside the vent when it strays beyond `cube.tether-radius` (default 12) or
+  falls below the platform; eruption impulse now launches the bound cube
+  straight up (zeroed horizontal velocity). Side benefit: cube loss audit now
+  runs continuously while players are on the island, not only on island entry.
+
 ## M2 — Phases & tables (next)
 YAML phase loading, thresholds, hazards, sacrifices, placeholders.
