@@ -1,0 +1,13 @@
+{
+  "uniqueId": "default",
+  "icon": "POTENT_SULFUR",
+  "displayName": "Default bundle",
+  "description": [
+    "§bGusher starter island"
+  ],
+  "requirePermission": false,
+  "blueprints": {
+    "NORMAL": "island"
+  },
+  "slot": 0
+}

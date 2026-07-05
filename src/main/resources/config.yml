@@ -1,0 +1,72 @@
+# Gusher Configuration ${version}
+gusher:
+  command:
+    # Player command. What command users will run to access their island.
+    island: gush
+    # The admin command.
+    admin: gushadmin
+    # The default action for new player command call.
+    new-player-action: create
+    # The default action for player command.
+    default-action: go
+    # The command label that shows geyser status.
+    status-command: status
+    # The command label that opens the sticky stash GUI.
+    stash-command: stash
+geyser:
+  # Minimum seconds between eruptions (measured from entering IDLE).
+  interval-min: 90
+  # Maximum seconds between eruptions.
+  interval-max: 240
+  # Seconds of telegraph (rumble/particles) before an eruption.
+  telegraph-seconds: 10
+  # Seconds the eruption lasts (impulse + loot launch window).
+  erupting-seconds: 3
+  # Upward velocity applied to entities standing in the geyser column when it erupts.
+  launch-velocity: 1.6
+  # Height of the geyser column region above the pool, in blocks.
+  column-height: 6
+  # Minimum upward velocity for launched loot items.
+  loot-velocity-min: 0.8
+  # Maximum upward velocity for launched loot items.
+  loot-velocity-max: 1.4
+  # Maximum horizontal spread velocity for launched loot items.
+  loot-spread: 0.35
+  # Catch window in ticks.
+  catch-window-ticks: 40
+  # If true, island geysers erupt even when no island member or visitor is present.
+  offline-eruptions: false
+cube:
+  # Seconds before a lost cube crawls back out of the vent.
+  respawn-seconds: 60
+  # Hours (real time) before a cube killed in a TNT blast respawns.
+  death-respawn-hours: 24
+  # Radius in blocks around a sticky-archetype cube in which landed loot is auto-collected.
+  sticky-radius: 4.0
+  # Loot count multiplier for the eruption after feeding TNT (Jackpot Mode).
+  jackpot-multiplier: 5
+  # Minutes of cooldown after a jackpot eruption before TNT can be fed again.
+  jackpot-cooldown-minutes: 30
+  # Multiplier applied to loot table weights for entries matching the cube's active channel.
+  channel-weight-multiplier: 3.0
+world:
+  friendly-name: Gusher
+  world-name: gusher_world
+  difficulty: NORMAL
+  distance-between-islands: 400
+  protection-range: 50
+  start-x: 0
+  start-z: 0
+  island-height: 120
+  use-own-generator: false
+  sea-height: 0
+  max-islands: -1
+  default-game-mode: SURVIVAL
+  nether:
+    generate: false
+    islands: false
+  end:
+    generate: false
+    islands: false
+# Log detailed [Gusher DEBUG] lines around geyser scheduling, loot, cube state and hazards.
+debug: false

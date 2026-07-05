@@ -1,0 +1,47 @@
+name: Gusher
+main: world.bentobox.gusher.Gusher
+version: ${version}${build.number}
+api-version: 3.18.0
+metrics: true
+icon: "POTENT_SULFUR"
+repository: "BentoBoxWorld/Gusher"
+
+authors: tastybento
+
+# Soft dependencies for the usual BentoBox hook set. Gusher works without them.
+softdepend: Level, Challenges, Warps, Visit
+
+permissions:
+  gusher.island:
+    description: Allow use of '/gush' command - the main island command
+    default: TRUE
+  gusher.island.create:
+    description: Allow use of '/gush create' command
+    default: TRUE
+  gusher.island.home:
+    description: Allow use of '/gush go' command
+    default: TRUE
+  gusher.island.reset:
+    description: Allow use of '/gush reset' command
+    default: TRUE
+  gusher.island.status:
+    description: Allow use of '/gush status' command - phase, countdown, bias, streak, cube
+    default: TRUE
+  gusher.island.stash:
+    description: Allow use of '/gush stash' command - open the sticky stash GUI
+    default: TRUE
+  gusher.admin:
+    description: Allow use of '/gushadmin' command - admin command
+    default: OP
+  gusher.admin.reload:
+    description: Allow use of '/gushadmin reload' command - reload phase files
+    default: OP
+  gusher.admin.setphase:
+    description: Allow use of '/gushadmin setphase' command - set an island's eruption count
+    default: OP
+  gusher.admin.forceerupt:
+    description: Allow use of '/gushadmin forceerupt' command - force an eruption now
+    default: OP
+  gusher.admin.respawncube:
+    description: Allow use of '/gushadmin respawncube' command - respawn a lost cube
+    default: OP

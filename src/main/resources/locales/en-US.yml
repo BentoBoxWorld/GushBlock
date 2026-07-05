@@ -1,0 +1,11 @@
+---
+meta:
+  authors:
+    - tastybento
+gusher:
+  cube:
+    respawned: "&a Your cube crawls back out of the vent!"
+    died: "&c Your cube has died! It will respawn in [number] seconds."
+  geyser:
+    telegraph: "&e The geyser rumbles..."
+    erupted: "&b The geyser erupts!"
