@@ -30,6 +30,16 @@
         <url>https://github.com/BentoBoxWorld/Gusher</url>
     </scm>
 
+    <!-- Where `mvn deploy` publishes the addon jar. The CodeMC Jenkins injects
+         the matching `bentoboxworld` server credentials, so deploy authenticates
+         there without any local settings. -->
+    <distributionManagement>
+        <repository>
+            <id>bentoboxworld</id>
+            <url>https://repo.codemc.org/repository/bentoboxworld/</url>
+        </repository>
+    </distributionManagement>
+
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
