@@ -75,6 +75,12 @@ public class IslandStatusCommand extends CompositeCommand {
                 user.sendMessage("gusher.commands.status.cube-lost", TextVariables.NUMBER,
                         String.valueOf(secondsLeft));
             }
+            // Keystone channels (obsidian -> Nether, purpur -> End)
+            user.sendMessage("gusher.commands.status.keystones",
+                    "[nether]", user.getTranslation(data.isNetherUnlocked()
+                            ? "gusher.status.channel-open" : "gusher.status.channel-locked"),
+                    "[end]", user.getTranslation(data.isEndUnlocked()
+                            ? "gusher.status.channel-open" : "gusher.status.channel-locked"));
         }, () -> user.sendMessage("general.errors.no-island"));
         return true;
     }

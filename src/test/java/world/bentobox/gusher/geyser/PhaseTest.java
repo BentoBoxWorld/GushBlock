@@ -143,11 +143,43 @@ class PhaseTest extends CommonTestSetup {
     @Test
     void testEffectiveWeight() {
         LootEntry mineral = phase.getLoot().get(0); // IRON_ORE weight 30 channel mineral
-        assertEquals(30, phase.effectiveWeight(mineral, null, 3.0, Map.of()), 0.001);
-        assertEquals(90, phase.effectiveWeight(mineral, "mineral", 3.0, Map.of()), 0.001);
-        assertEquals(60, phase.effectiveWeight(mineral, null, 3.0, Map.of("mineral", 2)), 0.001);
+        assertEquals(30, phase.effectiveWeight(mineral, null, 3.0, Map.of(), java.util.Set.of()), 0.001);
+        assertEquals(90, phase.effectiveWeight(mineral, "mineral", 3.0, Map.of(), java.util.Set.of()), 0.001);
+        assertEquals(60, phase.effectiveWeight(mineral, null, 3.0, Map.of("mineral", 2), java.util.Set.of()), 0.001);
         LootEntry plain = phase.getLoot().get(3); // SULFUR no channel
-        assertEquals(25, phase.effectiveWeight(plain, "mineral", 3.0, Map.of("mineral", 99)), 0.001);
+        assertEquals(25, phase.effectiveWeight(plain, "mineral", 3.0, Map.of("mineral", 99), java.util.Set.of()), 0.001);
+    }
+
+    @Test
+    void testLockedChannelHasZeroWeight() {
+        LootEntry gems = phase.getLoot().get(2); // DIAMOND channel gems
+        // Locked -> zero weight even with an active channel/bias
+        assertEquals(0, phase.effectiveWeight(gems, "gems", 1000.0, Map.of("gems", 99),
+                java.util.Set.of("gems")), 0.001);
+        // Unlocked -> normal weight
+        assertEquals(2, phase.effectiveWeight(gems, null, 3.0, Map.of(), java.util.Set.of()), 0.001);
+    }
+
+    @Test
+    void testRollNeverReturnsLockedChannel() {
+        // Lock gems: DIAMOND must never roll, even with a huge multiplier on it
+        for (int i = 0; i < 3000; i++) {
+            LootEntry entry = phase.roll(random, "gems", 1000.0, Map.of("gems", 99), java.util.Set.of("gems"));
+            assertNotNull(entry);
+            assertTrue(entry.channel() == null || !entry.channel().equals("gems"),
+                    "rolled a locked gems entry: " + entry.material());
+        }
+    }
+
+    @Test
+    void testRollAllChannelsLockedFallsBackToChannellessEntries() {
+        // Lock every channel present; only the channelless SULFUR entry survives
+        java.util.Set<String> locked = java.util.Set.of("mineral", "forestry", "gems");
+        for (int i = 0; i < 500; i++) {
+            LootEntry entry = phase.roll(random, null, 3.0, Map.of(), locked);
+            assertNotNull(entry);
+            assertTrue(entry.channel() == null, "expected only channelless entries, got " + entry.channel());
+        }
     }
 
     @Test

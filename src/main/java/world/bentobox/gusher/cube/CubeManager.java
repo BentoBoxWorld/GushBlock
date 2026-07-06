@@ -127,6 +127,7 @@ public class CubeManager implements Listener {
             }
             setDormant(geyserBase);
             fillStarterChest(geyserBase);
+            removeStrayCubes(island, geyserBase);
             spawnCube(island, geyserBase);
         }, 2L);
     }
@@ -187,8 +188,10 @@ public class CubeManager implements Listener {
     }
 
     /**
-     * Put the starter kit (shears, name tag, planks - see spec §7) into the
-     * blueprint's chest, found by a bounded scan around the geyser.
+     * Fallback starter kit for custom blueprints whose chest is empty. The
+     * bundled {@code full-island} blueprint already stocks the chest (the guide
+     * book, the sacrifice-tension kit and the tools), so this only fires when a
+     * server ships a bare chest, and never overwrites an already-stocked one.
      *
      * @param geyserBase location of the POTENT_SULFUR block
      */
@@ -202,17 +205,45 @@ public class CubeManager implements Listener {
                 for (int y = gy - 3; y <= gy + 3; y++) {
                     Block block = world.getBlockAt(x, y, z);
                     if (block.getType() == Material.CHEST && block.getState() instanceof Chest chest) {
+                        if (!chest.getBlockInventory().isEmpty()) {
+                            // Blueprint already stocked it - leave it be
+                            addon.getDebug().log(() -> "Starter chest already stocked at "
+                                    + block.getLocation().toVector() + " - skipping fallback kit");
+                            return;
+                        }
                         chest.getBlockInventory().addItem(
                                 new ItemStack(Material.SHEARS),
                                 new ItemStack(Material.NAME_TAG),
                                 new ItemStack(Material.OAK_PLANKS, 4));
-                        addon.getDebug().log(() -> "Starter chest filled at " + block.getLocation().toVector());
+                        addon.getDebug().log(() -> "Starter chest fallback kit added at "
+                                + block.getLocation().toVector());
                         return;
                     }
                 }
             }
         }
         addon.getDebug().log("No starter chest found near geyser - skipping kit");
+    }
+
+    /**
+     * Remove any unbound sulfur cubes near the geyser before spawning the
+     * island's own. The bundled blueprint carries no cube (it is spawned and
+     * bound here), but a custom blueprint might, and an unbound blueprint cube
+     * would leave the island with two. Cubes already bound to an island (our
+     * PDC tag) are left untouched.
+     *
+     * @param island the island
+     * @param geyserBase location of the POTENT_SULFUR block
+     */
+    private void removeStrayCubes(Island island, Location geyserBase) {
+        BoundingBox box = BoundingBox.of(geyserBase, GEYSER_SEARCH_RANGE, GEYSER_SEARCH_RANGE, GEYSER_SEARCH_RANGE);
+        for (Entity entity : geyserBase.getWorld().getNearbyEntities(box)) {
+            if (entity instanceof SulfurCube && getBoundIslandId(entity) == null) {
+                addon.getDebug().log(() -> "Removing stray unbound cube " + entity.getUniqueId() + " near geyser of "
+                        + island.getUniqueId());
+                entity.remove();
+            }
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -366,7 +397,7 @@ public class CubeManager implements Listener {
                     + e.getEntity().getUniqueId() + " - the gamble is live");
             return;
         }
-        addon.getDebug().log(() -> "Cancelled " + e.getCause() + " damage to bound cube " + e.getEntity().getUniqueId());
+        //addon.getDebug().log(() -> "Cancelled " + e.getCause() + " damage to bound cube " + e.getEntity().getUniqueId());
         e.setCancelled(true);
     }
 

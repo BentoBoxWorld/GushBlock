@@ -152,6 +152,55 @@ class CubeListenerTest extends CommonTestSetup {
     }
 
     // ------------------------------------------------------------------
+    // Keystones (obsidian -> Nether, purpur -> End)
+    // ------------------------------------------------------------------
+
+    @Test
+    void testObsidianUnlocksNether() {
+        when(island.isAllowed(any(User.class), any())).thenReturn(true);
+        PlayerInteractEntityEvent e = feedEvent(Material.OBSIDIAN);
+        listener.onFeed(e);
+        assertTrue(data.isNetherUnlocked());
+        assertFalse(data.isEndUnlocked());
+        // Vanilla absorb cancelled; archetype not touched
+        verify(e).setCancelled(true);
+        assertEquals("", data.getCubeArchetype());
+        verify(islandDataManager).save(island);
+    }
+
+    @Test
+    void testPurpurUnlocksEnd() {
+        when(island.isAllowed(any(User.class), any())).thenReturn(true);
+        PlayerInteractEntityEvent e = feedEvent(Material.PURPUR_BLOCK);
+        listener.onFeed(e);
+        assertTrue(data.isEndUnlocked());
+        assertFalse(data.isNetherUnlocked());
+        verify(e).setCancelled(true);
+    }
+
+    @Test
+    void testObsidianAlreadyUnlockedPassesThrough() {
+        when(island.isAllowed(any(User.class), any())).thenReturn(true);
+        data.setNetherUnlocked(true);
+        PlayerInteractEntityEvent e = feedEvent(Material.OBSIDIAN);
+        listener.onFeed(e);
+        // Not a fresh keystone: no cancel, no archetype (obsidian isn't a feed), no save
+        verify(e, never()).setCancelled(true);
+        assertEquals("", data.getCubeArchetype());
+        verify(islandDataManager, never()).save(island);
+    }
+
+    @Test
+    void testKeystoneDeniedForVisitor() {
+        // Default CommonTestSetup: island.isAllowed(...) is false
+        PlayerInteractEntityEvent e = feedEvent(Material.OBSIDIAN);
+        listener.onFeed(e);
+        verify(e).setCancelled(true);
+        assertFalse(data.isNetherUnlocked());
+        verify(islandDataManager, never()).save(island);
+    }
+
+    // ------------------------------------------------------------------
     // Shearing
     // ------------------------------------------------------------------
 

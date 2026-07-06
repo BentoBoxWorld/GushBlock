@@ -2,8 +2,10 @@ package world.bentobox.gusher.dataobjects;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.bukkit.inventory.ItemStack;
@@ -85,6 +87,20 @@ public class GusherIslandData implements DataObject {
      */
     @Expose
     private long jackpotCooldownUntil;
+
+    /**
+     * True once the Nether keystone (obsidian) has been fed to the cube, opening
+     * the nether loot channel. Persistent, one-way.
+     */
+    @Expose
+    private boolean netherUnlocked;
+
+    /**
+     * True once the End keystone (purpur) has been fed to the cube, opening the
+     * end loot channel. Persistent, one-way.
+     */
+    @Expose
+    private boolean endUnlocked;
 
     public GusherIslandData(String uniqueId) {
         this.uniqueId = uniqueId;
@@ -256,5 +272,52 @@ public class GusherIslandData implements DataObject {
      */
     public void setJackpotCooldownUntil(long jackpotCooldownUntil) {
         this.jackpotCooldownUntil = jackpotCooldownUntil;
+    }
+
+    /**
+     * @return true if the Nether loot channel has been unlocked (obsidian keystone)
+     */
+    public boolean isNetherUnlocked() {
+        return netherUnlocked;
+    }
+
+    /**
+     * @param netherUnlocked whether the Nether loot channel is unlocked
+     */
+    public void setNetherUnlocked(boolean netherUnlocked) {
+        this.netherUnlocked = netherUnlocked;
+    }
+
+    /**
+     * @return true if the End loot channel has been unlocked (purpur keystone)
+     */
+    public boolean isEndUnlocked() {
+        return endUnlocked;
+    }
+
+    /**
+     * @param endUnlocked whether the End loot channel is unlocked
+     */
+    public void setEndUnlocked(boolean endUnlocked) {
+        this.endUnlocked = endUnlocked;
+    }
+
+    /**
+     * Loot channels that are locked (their entries cannot roll) until the
+     * matching keystone is fed: {@code nether} until obsidian, {@code end}
+     * until purpur.
+     *
+     * @return the set of locked channel names (possibly empty)
+     */
+    @NonNull
+    public Set<String> getLockedChannels() {
+        Set<String> locked = new HashSet<>();
+        if (!netherUnlocked) {
+            locked.add("nether");
+        }
+        if (!endUnlocked) {
+            locked.add("end");
+        }
+        return locked;
     }
 }

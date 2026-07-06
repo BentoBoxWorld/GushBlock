@@ -34,10 +34,19 @@ share `logs/latest.log` after each session.
 - ✅ You land on a ~9×9 sulfur platform with a cinnabar rim over the void.
 - ✅ Center: a raised 3×3 cinnabar-brick "vent cone" with water inside, magma
   glow beneath, and a **potent sulfur** block under the water.
-- ✅ A chest sits on the west side containing shears, a name tag, 4 oak planks.
-- ✅ A **sulfur cube** is hopping around near the geyser.
+- ✅ A chest sits on the west side, **stocked from the blueprint**: the guide
+  book "The Vent-Keeper's Handbook", shears, name tag, honeycomb block, white
+  wool, ice, 2 oak logs, 4 oak planks, 8 cobblestone, 3 bread, 4 torches.
+- ✅ Read the book — 8 pages explaining catching, sacrificing, feeding the cube,
+  the honeycomb safety net, and the obsidian/purpur keystones.
+- ✅ `[spawn_here]`/`[start]` marker signs resolved (you spawn on the platform,
+  not staring at a literal `[spawn_here]` sign).
+- ✅ A **sulfur cube** is hopping around near the geyser (spawned + bound in
+  code; the blueprint carries no cube of its own — exactly ONE cube present).
 - ✅ Debug log shows: `Setting up Gusher island ...`, `Geyser at ... state
-  <STATE> -> DORMANT`, `Starter chest filled ...`, `Cube <uuid> spawned ...`.
+  <STATE> -> DORMANT`, `Starter chest already stocked ... skipping fallback
+  kit`, `Cube <uuid> spawned ...`. (A stray/duplicate cube would log
+  `Removing stray unbound cube ...`.)
 
 ### T0.4 Vanilla geyser suppression (spec §9 Q3 — IMPORTANT)
 1. Stand on the island ~5 minutes doing nothing. Watch the geyser column.
@@ -272,4 +281,51 @@ Tip: `/gushadmin forceerupt <you>` triggers eruptions instantly — no waiting.
 
 ### T4.4 Streaks are per-player and transient
 1. Two players catching: each has their own streak. Relog: streak gone.
+
+---
+
+## M5 — Onboarding, keystones & challenges
+
+### T5.1 Keystone: obsidian opens the Nether
+1. On a fresh island, `/gush status`.
+- ✅ Shows `Channels: Nether locked | End locked`.
+2. Jump to Caldera to see nether loot: `/gushadmin setcount <you> 400`, then
+   `/gushadmin forceerupt <you>` ~10×.
+- ✅ **No** nether-channel loot yet (no netherrack, quartz, magma, blaze
+   powder, ancient debris) — the channel is gated.
+3. Get obsidian (creative or a bucket trick) and **right-click the cube** with it.
+- ✅ Big celebration (toast + firework + totem particles), island-wide message
+   "The vent splits open! … the Nether channel now flows!", one obsidian
+   consumed, cube archetype unchanged (`/gush status` still shows its channel).
+- ✅ `/gush status` now shows `Nether open`. Debug: `Keystone MINECRAFT:OBSIDIAN
+   fed … -> nether channel unlocked`.
+4. Force-erupt again ~10×.
+- ✅ Nether loot now appears in the mix.
+5. Feed obsidian a second time.
+- ✅ Nothing special (already unlocked); the block is not consumed by a keystone
+   ritual.
+
+### T5.2 Keystone: purpur opens the End
+1. `/gush status` shows `End locked`. Force-erupt at Caldera/Supervolcano.
+- ✅ No end loot (end stone, chorus fruit, purpur, shulker shell, dragon breath).
+2. Right-click the cube with a **purpur block**.
+- ✅ Celebration + "Reality tears! … the End channel now flows!"; `/gush status`
+   shows `End open`; end loot now appears on subsequent eruptions.
+
+### T5.3 Keystone protection
+1. Have a visitor right-click the cube with obsidian/purpur.
+- ✅ Blocked by the cube-feed flag; no unlock happens.
+
+### T5.4 Placeholders
+- ✅ `%gusher_nether_unlocked%` / `%gusher_end_unlocked%` resolve to
+  `open`/`locked`.
+
+### T5.5 Challenges (requires the Challenges addon)
+1. Import `gusher-challenges.json` (from the weblink library) for the Gusher
+   game mode, then open the challenges GUI in-world.
+- ✅ Five tiers: Fumarole → Hot Spring → Geyser → Caldera → Supervolcano.
+- ✅ "First Catch" completes by submitting 1 Sulfur; "The Nether Key" wants 4
+   obsidian but does **not** take them (so you can still feed one to the cube);
+   likewise "The End Key" for purpur.
+- ✅ Level thresholds (island level 50/150/400/1000) and build challenges work.
 

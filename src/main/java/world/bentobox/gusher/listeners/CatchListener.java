@@ -187,7 +187,8 @@ public class CatchListener implements Listener {
         addon.getIslands().getIslandById(islandId).ifPresent(island -> {
             Phase phase = addon.getPhasesManager().getPhase(addon.getIslandData(island).getEruptionCount());
             LootEntry entry = phase.roll(RAND, addon.getCubeManager().getActiveChannel(island),
-                    addon.getSettings().getChannelWeightMultiplier(), addon.getIslandData(island).getPendingBias());
+                    addon.getSettings().getChannelWeightMultiplier(), addon.getIslandData(island).getPendingBias(),
+                    addon.getIslandData(island).getLockedChannels());
             if (entry == null || entry.isCommand()) {
                 return;
             }

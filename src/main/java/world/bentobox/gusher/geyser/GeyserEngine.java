@@ -395,6 +395,7 @@ public class GeyserEngine implements Listener {
         int count = phase.rollLootCount(RAND);
         String activeChannel = addon.getCubeManager().getActiveChannel(island);
         double channelMultiplier = addon.getSettings().getChannelWeightMultiplier();
+        java.util.Set<String> locked = data.getLockedChannels();
         // Jackpot Mode (spec §4.4): multiplied loot count, ≥1 top-rarity item
         boolean jackpot = data.isJackpotArmed();
         if (jackpot) {
@@ -409,11 +410,12 @@ public class GeyserEngine implements Listener {
         for (int i = 0; i < count; i++) {
             LootEntry entry;
             if (jackpot && i == 0) {
-                // Guaranteed top-rarity: the lowest-weight item entry in the table
-                entry = phase.getLoot().stream().filter(le -> !le.isCommand())
+                // Guaranteed top-rarity: the lowest-weight unlocked item entry
+                entry = phase.getLoot().stream()
+                        .filter(le -> !le.isCommand() && !locked.contains(le.channel()))
                         .min(java.util.Comparator.comparingInt(LootEntry::weight)).orElse(null);
             } else {
-                entry = phase.roll(RAND, activeChannel, channelMultiplier, data.getPendingBias());
+                entry = phase.roll(RAND, activeChannel, channelMultiplier, data.getPendingBias(), locked);
             }
             if (entry == null) {
                 continue;

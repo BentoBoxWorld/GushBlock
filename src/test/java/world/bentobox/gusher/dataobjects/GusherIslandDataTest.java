@@ -113,4 +113,25 @@ class GusherIslandDataTest {
         data.setJackpotCooldownUntil(999L);
         assertEquals(999L, data.getJackpotCooldownUntil());
     }
+
+    @Test
+    void testKeystoneUnlocks() {
+        assertFalse(data.isNetherUnlocked());
+        assertFalse(data.isEndUnlocked());
+        data.setNetherUnlocked(true);
+        assertTrue(data.isNetherUnlocked());
+        assertFalse(data.isEndUnlocked());
+        data.setEndUnlocked(true);
+        assertTrue(data.isEndUnlocked());
+    }
+
+    @Test
+    void testLockedChannels() {
+        // Both channels locked by default
+        assertEquals(java.util.Set.of("nether", "end"), data.getLockedChannels());
+        data.setNetherUnlocked(true);
+        assertEquals(java.util.Set.of("end"), data.getLockedChannels());
+        data.setEndUnlocked(true);
+        assertTrue(data.getLockedChannels().isEmpty());
+    }
 }

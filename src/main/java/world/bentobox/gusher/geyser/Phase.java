@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.eclipse.jdt.annotation.NonNull;
@@ -119,10 +120,26 @@ public class Phase {
     @Nullable
     public LootEntry roll(Random random, @Nullable String activeChannel, double channelMultiplier,
             @NonNull Map<String, Integer> bias) {
+        return roll(random, activeChannel, channelMultiplier, bias, Set.of());
+    }
+
+    /**
+     * As {@link #roll(Random, String, double, Map)} but excludes entries whose
+     * channel is locked (keystone progression): {@code nether} until the
+     * obsidian keystone is fed, {@code end} until purpur. Locked entries
+     * contribute zero weight, so the geyser cannot pay out Nether/End loot
+     * before the island has earned it.
+     *
+     * @param lockedChannels channel names that cannot roll
+     * @see world.bentobox.gusher.dataobjects.GusherIslandData#getLockedChannels()
+     */
+    @Nullable
+    public LootEntry roll(Random random, @Nullable String activeChannel, double channelMultiplier,
+            @NonNull Map<String, Integer> bias, @NonNull Set<String> lockedChannels) {
         double total = 0;
         double[] weights = new double[loot.size()];
         for (int i = 0; i < loot.size(); i++) {
-            weights[i] = effectiveWeight(loot.get(i), activeChannel, channelMultiplier, bias);
+            weights[i] = effectiveWeight(loot.get(i), activeChannel, channelMultiplier, bias, lockedChannels);
             total += weights[i];
         }
         if (total <= 0) {
@@ -139,12 +156,16 @@ public class Phase {
     }
 
     /**
-     * Effective weight of one entry given channel and bias.
+     * Effective weight of one entry given channel, bias and locked channels.
+     * A locked channel yields zero weight (entry cannot roll).
      */
     double effectiveWeight(LootEntry entry, @Nullable String activeChannel, double channelMultiplier,
-            @NonNull Map<String, Integer> bias) {
+            @NonNull Map<String, Integer> bias, @NonNull Set<String> lockedChannels) {
         double weight = entry.weight();
         if (entry.channel() != null) {
+            if (lockedChannels.contains(entry.channel())) {
+                return 0;
+            }
             if (entry.channel().equals(activeChannel)) {
                 weight *= channelMultiplier;
             }

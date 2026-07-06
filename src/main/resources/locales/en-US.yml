@@ -23,6 +23,7 @@ gusher:
       cube-unnamed: "unnamed"
       cube-unfed: "unfed"
       cube-lost: "&c Cube lost! Respawns in [number]s"
+      keystones: "&b Channels: &fNether [nether] &7| &fEnd [end]"
     stash:
       description: "open your island's sticky stash"
     admin:
@@ -54,6 +55,8 @@ gusher:
     jackpot-armed: "&6&l JACKPOT ARMED! &r&e The next eruption pays 5x... unless something ignites the cube. Keep fire away!"
     jackpot-hit: "&6&l JACKPOT! &r&e The geyser pays out!"
     jackpot-cooldown: "&c The cube refuses more TNT for another [number] minute(s)."
+    keystone-nether: "&5&l The vent splits open! &r&d Feeding &8OBSIDIAN&d cracked the crust - the &cNether&d channel now flows from the geyser!"
+    keystone-end: "&5&l Reality tears! &r&d Feeding &dPURPUR&d opened a rift - the &5End&d channel now flows from the geyser!"
   geyser:
     telegraph: "&e The geyser rumbles..."
     telegraph-countdown: "&e The geyser rumbles... &c[number]s"
@@ -64,3 +67,6 @@ gusher:
     bonus: "&6 Streak bonus! &eThe geyser spits out a little extra for you."
   phase:
     advanced: "&6&l Phase up! &r&e Your island is now a &f[name]&e!"
+  status:
+    channel-open: "&aopen"
+    channel-locked: "&7locked"

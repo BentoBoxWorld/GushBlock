@@ -1,4 +1,5 @@
-# Gusher phase 5: Supervolcano - endgame
+# Gusher phase 5: Supervolcano - endgame. Nether and End loot both flow at full
+# richness once their keystones (obsidian, purpur) have been fed to the cube.
 name: "Supervolcano"
 threshold: 1000
 loot-count:
@@ -35,5 +36,11 @@ loot:
   - {item: GHAST_TEAR, weight: 2, channel: nether}
   - {item: ANCIENT_DEBRIS, weight: 2, channel: nether}
   - {item: NETHERITE_SCRAP, weight: 1, channel: nether}
+  - {item: END_STONE, weight: 7, channel: end, amount: {min: 2, max: 4}}
+  - {item: CHORUS_FRUIT, weight: 5, channel: end, amount: {min: 1, max: 3}}
+  - {item: POPPED_CHORUS_FRUIT, weight: 4, channel: end, amount: {min: 1, max: 3}}
+  - {item: PURPUR_BLOCK, weight: 3, channel: end, amount: {min: 1, max: 3}}
+  - {item: SHULKER_SHELL, weight: 2, channel: end}
+  - {item: DRAGON_BREATH, weight: 1, channel: end}
 # Example command reward (uncomment to use):
 #  - {command: "broadcast %player% struck it rich at the Supervolcano!", weight: 1}

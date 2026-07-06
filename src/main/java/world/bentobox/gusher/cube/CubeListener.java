@@ -1,8 +1,11 @@
 package world.bentobox.gusher.cube;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.SulfurCube;
 import org.bukkit.event.EventHandler;
@@ -19,6 +22,7 @@ import world.bentobox.bentobox.database.objects.Island;
 import world.bentobox.gusher.Gusher;
 import world.bentobox.gusher.dataobjects.GusherIslandData;
 import world.bentobox.gusher.events.CubeFedEvent;
+import world.bentobox.gusher.events.KeystoneFedEvent;
 
 /**
  * Feed and shear interception for island cubes (spec §4.2, §4.3, §4.4).
@@ -55,14 +59,78 @@ public class CubeListener implements Listener {
             return;
         }
         Player player = e.getPlayer();
-        ItemStack inHand = player.getInventory().getItemInMainHand();
-        CubeArchetype archetype = inHand.getType() == Material.AIR ? null
-                : CubeArchetype.fromMaterial(inHand.getType());
-        if (archetype == null) {
+        Material material = player.getInventory().getItemInMainHand().getType();
+        if (material == Material.AIR) {
             return; // Not a feed interaction (name tags etc. pass through)
         }
-        addon.getIslands().getIslandById(islandId).ifPresent(island -> handleFeed(e, island, player, inHand.getType(),
-                archetype));
+        addon.getIslands().getIslandById(islandId).ifPresent(island -> {
+            // Keystones (obsidian -> Nether, purpur -> End) take precedence over
+            // ordinary archetype feeding, and are not themselves archetypes.
+            if (handleKeystone(e, island, player, material)) {
+                return;
+            }
+            CubeArchetype archetype = CubeArchetype.fromMaterial(material);
+            if (archetype != null) {
+                handleFeed(e, island, player, material, archetype);
+            }
+        });
+    }
+
+    /**
+     * Keystone progression: feeding the cube obsidian cracks open the Nether
+     * loot channel, purpur the End. One-way per island. The block is consumed
+     * and the cube's archetype is left unchanged (vanilla absorb is cancelled).
+     * Already-unlocked keystones fall through so the block stays useful.
+     *
+     * @return true if this was a fresh keystone feed and has been handled
+     */
+    private boolean handleKeystone(PlayerInteractEntityEvent e, Island island, Player player, Material material) {
+        GusherIslandData data = addon.getIslandData(island);
+        String channel;
+        if (material == Material.OBSIDIAN && !data.isNetherUnlocked()) {
+            channel = "nether";
+        } else if (material == Material.PURPUR_BLOCK && !data.isEndUnlocked()) {
+            channel = "end";
+        } else {
+            return false; // not a keystone, or already unlocked
+        }
+        User user = User.getInstance(player);
+        if (!island.isAllowed(user, addon.CUBE_FEED)) {
+            user.notify("protection.protected", TextVariables.DESCRIPTION,
+                    user.getTranslation("protection.flags.GUSHER_CUBE_FEED.hint"));
+            e.setCancelled(true);
+            return true;
+        }
+        // Plugin is authoritative: cancel the vanilla absorb, consume one keystone
+        e.setCancelled(true);
+        ItemStack hand = player.getInventory().getItemInMainHand();
+        hand.setAmount(hand.getAmount() - 1);
+        if (channel.equals("nether")) {
+            data.setNetherUnlocked(true);
+        } else {
+            data.setEndUnlocked(true);
+        }
+        addon.getIslandDataManager().save(island);
+        celebrateKeystone(island, e.getRightClicked().getLocation(), channel);
+        Bukkit.getPluginManager().callEvent(new KeystoneFedEvent(island, player.getUniqueId(), material, channel));
+        addon.getDebug().log(() -> "Keystone " + material + " fed on island " + island.getUniqueId() + " -> "
+                + channel + " channel unlocked");
+        return true;
+    }
+
+    /**
+     * Island-wide celebration when a keystone unlocks a channel.
+     */
+    private void celebrateKeystone(Island island, Location loc, String channel) {
+        World world = loc.getWorld();
+        if (world != null) {
+            world.playSound(loc, Sound.UI_TOAST_CHALLENGE_COMPLETE, 2.0f, channel.equals("end") ? 1.4f : 0.8f);
+            world.spawnParticle(Particle.FIREWORK, loc, 120, 1.5, 1.5, 1.5, 0.1);
+            world.spawnParticle(Particle.TOTEM_OF_UNDYING, loc, 40, 1.0, 1.0, 1.0, 0.3);
+        }
+        for (Player p : island.getPlayersOnIsland()) {
+            User.getInstance(p).sendMessage("gusher.cube.keystone-" + channel);
+        }
     }
 
     private void handleFeed(PlayerInteractEntityEvent e, Island island, Player player, Material material,

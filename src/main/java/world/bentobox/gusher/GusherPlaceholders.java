@@ -13,7 +13,8 @@ import world.bentobox.gusher.dataobjects.GusherIslandData;
  * Gusher placeholders (spec §7):
  * {@code %gusher_eruption_countdown%}, {@code %gusher_phase_name%},
  * {@code %gusher_eruption_count%}, {@code %gusher_cube_archetype%},
- * {@code %gusher_bias_summary%}, {@code %gusher_streak%}.
+ * {@code %gusher_bias_summary%}, {@code %gusher_streak%},
+ * {@code %gusher_nether_unlocked%}, {@code %gusher_end_unlocked%}.
  *
  * @author tastybento
  */
@@ -29,6 +30,8 @@ public class GusherPlaceholders {
         placeholdersManager.registerPlaceholder(addon, "cube_archetype", this::getCubeArchetype);
         placeholdersManager.registerPlaceholder(addon, "bias_summary", this::getBiasSummary);
         placeholdersManager.registerPlaceholder(addon, "streak", this::getStreak);
+        placeholdersManager.registerPlaceholder(addon, "nether_unlocked", this::getNetherUnlocked);
+        placeholdersManager.registerPlaceholder(addon, "end_unlocked", this::getEndUnlocked);
     }
 
     @Nullable
@@ -77,6 +80,24 @@ public class GusherPlaceholders {
             return "0";
         }
         return String.valueOf(addon.getCatchListener().getStreak(user.getUniqueId()));
+    }
+
+    String getNetherUnlocked(@Nullable User user) {
+        return channelState(user, true);
+    }
+
+    String getEndUnlocked(@Nullable User user) {
+        return channelState(user, false);
+    }
+
+    private String channelState(@Nullable User user, boolean nether) {
+        Island island = getIsland(user);
+        if (island == null || user == null) {
+            return "";
+        }
+        GusherIslandData data = addon.getIslandData(island);
+        boolean unlocked = nether ? data.isNetherUnlocked() : data.isEndUnlocked();
+        return user.getTranslation(unlocked ? "gusher.status.channel-open" : "gusher.status.channel-locked");
     }
 
     String getBiasSummary(@Nullable User user) {
