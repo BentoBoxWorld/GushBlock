@@ -46,12 +46,15 @@ jobs:
       # the unzipped paper-api. Delete this step when MockBukkit ships 26.2.
       - name: Build patched MockBukkit for tests
         run: bash scripts/ci_prep.sh
-      - name: Build and analyze
+      - name: Build
+        run: mvn -B verify
+      # SonarCloud analysis: runs only when a SONAR_TOKEN is available and never
+      # fails the build (the project must be registered on SonarCloud as
+      # BentoBoxWorld_GushBlock for analysis to actually publish).
+      - name: SonarCloud analysis
         if: ${{ env.SONAR_TOKEN != '' }}
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # Needed to get PR information, if any
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
-      - name: Build
-        if: ${{ env.SONAR_TOKEN == '' }}
-        run: mvn -B verify
+        run: mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar

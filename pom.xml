@@ -48,6 +48,13 @@
         <build.number>-LOCAL</build.number>
         <!-- This allows to change between versions. -->
         <build.version>0.1.0</build.version>
+        <!-- SonarCloud analysis (bentobox-world org). Requires the project to be
+             registered on SonarCloud as BentoBoxWorld_GushBlock; the CI Sonar
+             step is non-fatal so an unregistered project never fails the build. -->
+        <sonar.projectKey>BentoBoxWorld_GushBlock</sonar.projectKey>
+        <sonar.organization>bentobox-world</sonar.organization>
+        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+        <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
     </properties>
 
     <profiles>
