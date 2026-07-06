@@ -17,11 +17,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of Sonar analysis
-      - name: Set up JDK 21
+      # JDK 25: the Paper 26.2 and BentoBox 3.18.1 dependencies ship Java 25
+      # bytecode (class version 69), which a JDK 21 compiler cannot read. The
+      # pom still compiles Gusher's own sources at release 21.
+      - name: Set up JDK 25
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: 21
+          java-version: 25
       - name: Cache SonarCloud packages
         uses: actions/cache@v4
         with:
@@ -42,19 +45,7 @@ jobs:
       # NOT build MockBukkit from source, so all it needs is the base jar plus
       # the unzipped paper-api. Delete this step when MockBukkit ships 26.2.
       - name: Build patched MockBukkit for tests
-        run: |
-          set -euo pipefail
-          PAPER_VERSION=$(grep -oPm1 '(?<=<paper.version>)[^<]+' pom.xml)
-          MBK_BASE=$(grep -oPm1 '(?<=<mock-bukkit.version>)[^<]+' pom.xml); MBK_BASE=${MBK_BASE%-p262}
-          echo "paper-api=$PAPER_VERSION  base mockbukkit=$MBK_BASE"
-          REPOS=https://repo.papermc.io/repository/maven-public/,https://repo.codemc.org/repository/maven-public/,https://repo1.maven.org/maven2/
-          mvn -B -q dependency:get -Dtransitive=false -DremoteRepositories="$REPOS" \
-            -Dartifact=io.papermc.paper:paper-api:"$PAPER_VERSION"
-          mvn -B -q dependency:get -Dtransitive=false -DremoteRepositories="$REPOS" \
-            -Dartifact=org.mockbukkit.mockbukkit:mockbukkit-v26.1.2:"$MBK_BASE"
-          rm -rf /tmp/paperapi && mkdir -p /tmp/paperapi
-          (cd /tmp/paperapi && unzip -q ~/.m2/repository/io/papermc/paper/paper-api/"$PAPER_VERSION"/paper-api-"$PAPER_VERSION".jar)
-          python3 scripts/build_patched_mockbukkit.py
+        run: bash scripts/ci_prep.sh
       - name: Build and analyze
         if: ${{ env.SONAR_TOKEN != '' }}
         env:
