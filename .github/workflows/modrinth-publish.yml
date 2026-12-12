@@ -83,6 +83,8 @@ jobs:
           # Minecraft versions this release supports.
           # Update this list when you start supporting newer or older MC versions.
           game-versions: |-
+            26.4
+            26.3
             26.2
             26.1.2
             26.1.1
